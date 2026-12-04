@@ -1,65 +1,67 @@
-// Flame brightness and colour per bowl (viewer's left to right), as RGBW.
+// Flame light per bowl as RGBW crown pixels. Lit flames flicker on their own, lean as a
+// draught moves the pixels of a bowl unevenly, and flare when a pulse arrives under them;
+// the steady flow of pulses keeps them high. Unlit bowls hold an ember that swells as
+// energy passes beneath them.
 import { blend, clamp, drift, smooth } from './math.js';
-import { COLORS, TIMING } from './evening.js';
-import { RIGHT_TO_LEFT, SHAMASH, VESSELS } from './layout.js';
+import { CROWN_LENGTH, EMBER, EMBER_SURGE, SHAMASH, VESSELS, isLit } from './layout.js';
+import { vesselArm } from './geometry.js';
+import { TIMING, armArrival, branchWeight, ignitionTimes, topArrival } from './pump.js';
 
-const IGNITION_SPACING = [0.34, 0.43, 0.31, 0.39, 0.36, 0.45, 0.33];
-const { apricot, gold, cream } = COLORS;
+const APRICOT = [255, 130, 66], GOLD = [255, 183, 77], CREAM = [255, 238, 192];
+const noise = (time, seed) => 2 * drift(time, seed) - 1;
 
-// Which of tonight's bowls a renewal refills: sometimes all, often one or two.
-function fedVessels(night, cycle) {
-  const count = cycle.size > 0.84 ? night : Math.min(night, cycle.size > 0.5 ? 2 : 1);
-  const first = Math.floor(cycle.targetRank * (night - count + 1));
-  return RIGHT_TO_LEFT.slice(first, first + count);
-}
-
-function flameLevels(evening, night, time) {
-  const levels = Array(VESSELS.length).fill(0);
-  const shamashAge = time - TIMING.catch;
-  let ignition = TIMING.firstVessel;
-  let shamashSwell = 0;
-  // Kindle newest first; each flame settles into its own slow drift.
-  RIGHT_TO_LEFT.slice(0, night).reverse().forEach((vessel, order) => {
-    const age = time - ignition;
-    const individual = drift(time / 1.4 + vessel * 0.79, 2200 + vessel * 511);
-    const longDrift = drift(time / 5.6, 4000 + vessel * 713);
-    const draft = Math.max(0, (drift((time - vessel * 0.29) / 4, 8000) - 0.75) * 4);
-    levels[vessel] = smooth(age / 0.42) * (0.53 + 0.13 * individual + 0.12 * longDrift + 0.08 * draft);
-    shamashSwell += 0.055 * smooth((age + 0.15) / 0.15) * (1 - smooth(age / 0.38));
-    ignition += IGNITION_SPACING[order] ?? 0;
-  });
-  levels[SHAMASH] = smooth(shamashAge / 0.28) *
-    (0.64 + 0.1 * drift(time / 2.7, 731) + 0.16 * (1 - smooth(shamashAge / 1.1)) + shamashSwell);
-
-  // During a renewal the fed flames dip, then recover as the colour arrives.
-  const cycle = evening.renewalAt(time);
-  const targets = fedVessels(night, cycle);
-  const elapsed = time - cycle.start;
-  const fading = smooth((elapsed - cycle.rest) / cycle.fade);
-  return levels.map((level, vessel) => {
-    if (vessel !== SHAMASH && !targets.includes(vessel)) return level;
-    const arrival = cycle.rest + cycle.fade + cycle.climb + Math.abs(vessel - SHAMASH) * cycle.spread;
-    const recovery = smooth((elapsed - arrival) / 1.25);
-    const depth = vessel === SHAMASH ? 0.18 : cycle.depth;
-    return level * (1 - depth * fading * (1 - recovery));
-  });
-}
-
-export function flameColors(evening, night, time) {
-  const cycle = evening.renewalAt(time);
-  const targets = fedVessels(night, cycle);
-  return flameLevels(evening, night, time).map((level, vessel) => {
-    if (!level) return [0, 0, 0, 0];
-    const field = evening.colorAt(time, (vessel - SHAMASH) / SHAMASH, true);
-    const warm = blend(apricot, gold, drift(time / 6, 14300 + vessel * 277));
-    const arrival = cycle.start + cycle.rest + cycle.fade + cycle.climb + Math.abs(vessel - SHAMASH) * cycle.spread;
+// Recent pulses arriving under a bowl: a short flare and a slower sustaining charge.
+function feed(pulses, vessel, night, time) {
+  let flare = 0, charge = 0;
+  const tint = [0, 0, 0];
+  for (const pulse of pulses) {
+    let weight, arrival;
+    if (vessel === SHAMASH) {
+      weight = pulse.kind === 'kindle' ? 0 : 1;
+      arrival = topArrival(pulse);
+    } else {
+      const { arch, side } = vesselArm(vessel);
+      weight = branchWeight(pulse, arch, side, night, isLit);
+      arrival = armArrival(pulse, arch);
+    }
     const age = time - arrival;
-    const fed = vessel === SHAMASH || targets.includes(vessel);
-    const transfer = fed ? smooth(age / 0.42) * (1 - smooth((age - 0.45) / 1.3)) : 0;
-    const openingWarmth = vessel === SHAMASH ? 0.72 * (1 - smooth((time - TIMING.catch) / 1.3)) : 0;
-    const base = blend(warm, cream, openingWarmth);
-    const color = blend(blend(base, field.color, field.strength * 0.29), cycle.color, transfer * 0.68);
-    const white = Math.round(Math.min(...color) * 0.32);
-    return [...color.map(channel => channel - white), white].map(channel => Math.round(channel * clamp(level)));
+    if (!weight || age < 0) continue;
+    const burst = weight * pulse.strength * Math.exp(-age / 0.7);
+    flare += burst;
+    charge += weight * pulse.strength * Math.exp(-age / 5);
+    for (let i = 0; i < 3; i++) tint[i] += burst * pulse.color[i];
+  }
+  return { flare: Math.min(1, flare), charge: Math.min(1, charge / 2), tint: flare ? tint.map(v => v / flare) : CREAM };
+}
+
+function litBowl(vessel, age, { flare, charge, tint }, time) {
+  const calm = vessel === SHAMASH ? 0.6 : 1;      // the shamash burns steadier
+  const level = smooth(age / 0.42) * clamp(0.5 + 0.18 * charge + 0.3 * flare + 0.25 * Math.exp(-age / 0.5) +
+    calm * (0.1 * noise(time * 9, 500 + vessel * 97) + 0.1 * noise(time / 1.1, 900 + vessel * 53) +
+    0.08 * noise(time / 6, 4000 + vessel * 713)), 0.32, 1);
+  const warm = blend(APRICOT, GOLD, drift(time / 6, 14300 + vessel * 277));
+  const color = blend(vessel === SHAMASH ? blend(warm, CREAM, 0.35) : warm, tint, 0.35 * flare);
+  const white = Math.round(Math.min(...color) * 0.32);
+  const rgbw = [...color.map(channel => channel - white), white];
+  const lean = 0.28 * noise(time * 1.7, 7000 + vessel * 31) * calm;
+  const [start, stop] = VESSELS[vessel];
+  return Array.from({ length: stop - start }, (_, k) => {
+    const side = stop - start > 1 ? (2 * k) / (stop - start - 1) - 1 : 0;
+    return rgbw.map(channel => Math.round(channel * level * (1 + lean * side)));
   });
+}
+
+export function crownPixels(pump, night, time) {
+  const pulses = pump.pulses(night, time - 25, time);
+  const ignitions = { ...ignitionTimes(night), [SHAMASH]: TIMING.catch };
+  const shamashGlow = smooth((time - TIMING.catch) / 0.3);
+  const crown = Array.from({ length: CROWN_LENGTH }, () => [0, 0, 0, 0]);
+  VESSELS.forEach(([start, stop], vessel) => {
+    const fed = feed(pulses, vessel, night, time);
+    const age = time - (ignitions[vessel] ?? Infinity);
+    const ember = EMBER.map(channel => Math.round(channel * shamashGlow * (1 + (EMBER_SURGE - 1) * fed.flare)));
+    const pixels = age >= 0 ? litBowl(vessel, age, fed, time) : Array(stop - start).fill(ember);
+    pixels.forEach((color, k) => { crown[start + k] = color; });
+  });
+  return crown;
 }

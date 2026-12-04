@@ -1,23 +1,12 @@
 // Draws one frame onto a canvas using the menorah's real proportions (millimetres,
 // x to the right, z up). The arch addresses follow the strip's serpentine A1 → A4: from
 // the top of the trunk it turns to the viewer's left, runs A1 left to right, then alternates.
-import { ARCH_START, BODY_LENGTH, HIDDEN, SHAMASH, VESSELS } from '../src/layout.js';
+import { ARCH_START, HIDDEN, SHAMASH, VESSELS } from '../src/layout.js';
+import { ARCH_PIXELS, BODY_TOP, CENTER_Z, MARBLE, OUTER_R, SHAMASH_TOP, TRUNK, candleX } from '../src/geometry.js';
 
-const CENTER_Z = 171, OUTER_R = 123.4, BODY_TOP = 208.5, SHAMASH_TOP = 220.5;
-const MARBLE = [[17.5, 34.8], [43.5, 60.8], [69.5, 86.8], [95.5, 112.8]];
-const STRIP_RADIUS = [18.2, 60.1, 70.3, 112.1];   // where the strip runs in each arch
-const TRUNK = { halfWidth: 8.4, bottom: 58.5, top: 167.5 };
 const SCALE = 4.1, ORIGIN_X = 560, ORIGIN_Z = 1075;
 const X = x => ORIGIN_X + x * SCALE, Z = z => ORIGIN_Z - z * SCALE;
 const armPad = radius => Math.asin(Math.min(0.9, 3.5 / radius));
-
-// Share the arch addresses between A1..A4 in proportion to arch length.
-const ARCH_PIXELS = (() => {
-  const total = STRIP_RADIUS.reduce((a, b) => a + b, 0);
-  const counts = STRIP_RADIUS.map(r => Math.round(r / total * (BODY_LENGTH - ARCH_START)));
-  counts[3] += BODY_LENGTH - ARCH_START - counts.reduce((a, b) => a + b, 0);
-  return counts;
-})();
 
 const toRgb = ([r, g, b, w = 0]) => [r + w, g + w * 0.86, b + w * 0.7].map(v => Math.min(255, v));  // ~4000 K white die
 const lift = color => color.map(v => 255 * Math.sqrt(v / 255));   // closer to how the eye sees dim light
@@ -69,14 +58,21 @@ function marbleGlow(ctx, body) {
   ctx.restore();
 }
 
-function flame(ctx, x, base, rgbw) {
-  const color = lift(toRgb(rgbw)), level = Math.max(...toRgb(rgbw)) / 255;
-  const top = base + 30, w = 9.5, ivory = [64, 60, 53];
+// A bowl's pixels run right to left (crown index 0 is the rightmost), so a brighter first
+// pixel leans the flame to the right. Brightness also sets the flame's height.
+function flame(ctx, x, base, pixels) {
+  const rgb = pixels.map(toRgb);
+  const strength = rgb.map(c => Math.max(...c));
+  const mean = [0, 1, 2].map(i => rgb.reduce((sum, c) => sum + c[i], 0) / rgb.length);
+  const color = lift(mean), level = Math.max(...mean) / 255;
+  const total = strength.reduce((a, b) => a + b, 0);
+  const lean = total ? (strength[0] - strength[strength.length - 1]) / total : 0;
+  const top = base + 18 + 16 * level, tip = x + 14 * lean, w = 9.5, ivory = [64, 60, 53];
   const shape = new Path2D();
-  shape.moveTo(X(x), Z(top));
-  shape.bezierCurveTo(X(x + 2), Z(top - 9), X(x + w), Z(base + 14), X(x + w), Z(base + 7));
+  shape.moveTo(X(tip), Z(top));
+  shape.bezierCurveTo(X(tip + 2), Z(top - 9), X(x + w), Z(base + 14), X(x + w), Z(base + 7));
   shape.bezierCurveTo(X(x + w), Z(base - 1), X(x - w), Z(base - 1), X(x - w), Z(base + 7));
-  shape.bezierCurveTo(X(x - w), Z(base + 14), X(x - 2), Z(top - 9), X(x), Z(top));
+  shape.bezierCurveTo(X(x - w), Z(base + 14), X(tip - 2), Z(top - 9), X(tip), Z(top));
   const fill = ctx.createRadialGradient(X(x), Z(base + 6), 2, X(x), Z(base + 10), 26 * SCALE);
   fill.addColorStop(0, css(color.map((v, i) => ivory[i] + v * 0.8)));
   fill.addColorStop(1, css(color.map((v, i) => ivory[i] * 0.6 + v * 0.35)));
@@ -88,7 +84,7 @@ function flame(ctx, x, base, rgbw) {
   ctx.globalAlpha = Math.min(0.85, level);
   ctx.fillStyle = css(color);
   ctx.beginPath();
-  ctx.ellipse(X(x), Z(base + 12), 13 * SCALE, 18 * SCALE, 0, 0, 2 * Math.PI);
+  ctx.ellipse(X((x + tip) / 2), Z(base + 12), 13 * SCALE, (10 + 10 * level) * SCALE, 0, 0, 2 * Math.PI);
   ctx.fill();
   ctx.restore();
 }
@@ -116,8 +112,6 @@ export function draw(ctx, { body, crown }) {
   marbleGlow(ctx, body.map(toRgb));
   ctx.restore();
   VESSELS.forEach(([start, stop], vessel) => {
-    const pixels = crown.slice(start, stop);
-    const mean = [0, 1, 2, 3].map(i => pixels.reduce((sum, c) => sum + c[i], 0) / pixels.length);
-    flame(ctx, (vessel - SHAMASH) * 26, vessel === SHAMASH ? SHAMASH_TOP : BODY_TOP, mean);
+    flame(ctx, candleX(vessel), vessel === SHAMASH ? SHAMASH_TOP : BODY_TOP, crown.slice(start, stop));
   });
 }

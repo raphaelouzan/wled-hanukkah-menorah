@@ -47,7 +47,7 @@ export function buildPresets(effectNames) {
 // Lays the generated presets over an existing presets.json, keeping everything else.
 // Refuses to overwrite a preset of the user's that happens to sit on one of our IDs.
 export function mergePresets(existing, generated) {
-  const ours = /^(Classic|Living) Night \d|^Opening · /;
+  const ours = /^(Classic|Living) Night \d|^Night \d · Opening$|^Opening · /;
   for (const [id, preset] of Object.entries(generated)) {
     const current = existing[id];
     if (current?.n && current.n !== preset.n && !ours.test(current.n)) {

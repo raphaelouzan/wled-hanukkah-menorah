@@ -21,8 +21,10 @@ export const VESSELS = [[29, 32], [26, 29], [22, 25], [18, 21], [14, 18],
 export const SHAMASH = 4;
 
 // Unlit bowls glow this faintly (RGBW) once the shamash burns, like light carried
-// along the top bar from the lit ones.
+// along the top bar from the lit ones. In the streamed show the ember swells up to
+// EMBER_SURGE times as energy passes beneath, still far below a lit flame.
 export const EMBER = [6, 2, 0, 0];
+export const EMBER_SURGE = 3;
 
 // Night 1 lights the rightmost bowl; each night adds the next one to its left.
 export const RIGHT_TO_LEFT = [8, 7, 6, 5, 3, 2, 1, 0];

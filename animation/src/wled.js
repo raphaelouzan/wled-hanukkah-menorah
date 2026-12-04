@@ -6,7 +6,7 @@ import { smooth } from './math.js';
 import { BUSES, TOTAL } from './layout.js';
 import { PRESET_IDS } from './presets.js';
 
-const FRAME_MS = 100;
+const FRAME_MS = 50;
 const OWNERSHIP_CHECK_MS = 450;
 const HOLDS = [...Object.values(PRESET_IDS.classic), ...Object.values(PRESET_IDS.living)];
 
@@ -14,12 +14,20 @@ export function wledClient(host, { fetch = globalThis.fetch } = {}) {
   return async function api(path, payload) {
     const url = new URL('/json/' + path, 'http://' + host);
     for (let attempt = 0; ; attempt++) {
-      const response = await fetch(url, {
-        method: payload ? 'POST' : 'GET',
-        headers: { 'Content-Type': 'application/json' },
-        body: payload ? JSON.stringify(payload) : undefined,
-        signal: AbortSignal.timeout(3500),
-      });
+      let response;
+      try {
+        response = await fetch(url, {
+          method: payload ? 'POST' : 'GET',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload ? JSON.stringify(payload) : undefined,
+          signal: AbortSignal.timeout(3500),
+        });
+      } catch (error) {
+        // Wi-Fi drops the odd connection; retry a few times before giving up.
+        if (attempt === 3) throw new Error(`Could not reach WLED at ${host}: ${error.cause?.code ?? error.message}`);
+        await delay(150 * (attempt + 1));
+        continue;
+      }
       if (response.ok) return response.json();
       // 503 means WLED's JSON buffer is busy; back off briefly and retry.
       if (response.status !== 503 || attempt === 3) throw new Error(`WLED HTTP ${response.status}`);
@@ -37,9 +45,12 @@ function checkController(cfg, { state, info }) {
   const buses = cfg.hw.led.ins.map(bus => [bus.pin[0], bus.start, bus.len, bus.type]);
   const addresses = activeSegments(state).flatMap(({ start, stop }) =>
     Array.from({ length: stop - start }, (_, i) => start + i)).sort((a, b) => a - b);
-  if (JSON.stringify(buses) !== JSON.stringify(BUSES) || cfg.hw.led.ins.some(bus => bus.rev || bus.skip) ||
-      addresses.length !== TOTAL || addresses.some((address, i) => address !== i)) {
-    throw new Error(`Expected the ${TOTAL}-address menorah layout (see README, "Address map")`);
+  // "Skip first LEDs" only hides physical LEDs ahead of address 0, so it is fine; reverse is not.
+  if (JSON.stringify(buses) !== JSON.stringify(BUSES) || cfg.hw.led.ins.some(bus => bus.rev)) {
+    throw new Error(`Expected WLED outputs ${JSON.stringify(BUSES)} as [pin, start, length, type], none reversed (see README, "Address map")`);
+  }
+  if (addresses.length !== TOTAL || addresses.some((address, i) => address !== i)) {
+    throw new Error(`Expected the active segments to cover addresses 0-${TOTAL - 1} once each`);
   }
   if (!state.on || !HOLDS.includes(state.ps) || state.pl >= 0 || info.live ||
       activeSegments(state).some(s => !s.on || s.frz || s.grp !== 1 || s.spc || s.of || s.rev || s.mi)) {

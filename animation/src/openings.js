@@ -43,7 +43,7 @@ export function openings(hold8, fx, ids) {
       return add(ids.frames[night][i], name,
         stage(hold8, fx, lit, { fx: fx.solid, color: [124, 67, 10] }, { fx: archFx, color: [92, 46, 10] }));
     });
-    add(ids.playlist[night], `Classic Night ${night} · Opening`, {
+    add(ids.playlist[night], `Night ${night} · Opening`, {
       on: true,
       playlist: { ps: [rise, catchStage, ...frames], dur: [1.8, 1.7, ...frames.map(() => 0.8)].map(s => Math.round(s * SECONDS)),
         transition: [0, 0.5, ...frames.map(() => 0.4)].map(s => Math.round(s * SECONDS)), repeat: 1, end: ids.hold[night] },

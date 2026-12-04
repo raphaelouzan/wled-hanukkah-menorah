@@ -18,14 +18,14 @@
 </head>
 <body>
 <h1>Walnut and marble menorah</h1>
-<p>The opening, then the evening hold: the trunk lights, the shamash catches, and tonight's candles kindle from the newest (leftmost). Renewals then carry colour out through the arches. This page runs the same frame code that streams to the controller.</p>
+<p>A pump beats in the trunk. In the opening it speeds up until the shamash catches, then one pulse runs out along an arch to kindle each of tonight's candles, newest (leftmost) first. Through the evening every beat flows out through the arches: arms under lit candles carry the full flow and keep their flames high, while the others gather energy for the nights to come. This page runs the same frame code that streams to the controller.</p>
 <div class="controls">
   <label>Night <select id="night"></select></label>
   <button id="replay">Light / Replay</button>
   <output id="clock"></output>
 </div>
 <canvas id="view" width="1120" height="1100" aria-label="Animated menorah preview"></canvas>
-<small>Trunk addresses 10–26 are a bench estimate. The arches take the rest in serpentine order, shared out by arch length: from the top of the trunk the strip turns left into the innermost arch, then alternates direction outward.</small>
+<small>Trunk addresses 10–26 are a bench estimate. The arches take the rest in serpentine order, shared out by arch length: from the top of the trunk the strip turns left into the innermost arch, then alternates direction outward. The four arches share one centre and sit one candle apart, so each arm rises to the candle above it.</small>
 <script type="module">
   import { createShow } from '../src/frame.js';
   import { draw } from './view.js';

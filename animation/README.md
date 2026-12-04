@@ -5,8 +5,11 @@ Lighting for a 3D-printed walnut-and-marble Hanukkah menorah, driven by one
 
 - **Native presets** that run on the controller by themselves: a hold for each night, plus an opening
   that lights the shamash and kindles the candles in order.
-- **A streamed show** that a computer sends frame by frame over WLED's JSON API. In it, colour rises
-  through the trunk, crosses the arches and refills the flames.
+- **A streamed show** that a computer sends frame by frame over WLED's JSON API. A pump beats in the
+  trunk. In the opening it speeds up until the shamash catches, then one pulse runs out along an arch to
+  kindle each candle. Through the evening every beat flows out through the arches: arms under lit candles
+  carry the full flow and keep their flames high, the others gather energy for the nights to come. The
+  beat swells into surges about once a minute, and the colours drift through four palettes.
 - **A browser preview** of that show, drawn to the menorah's real proportions.
 
 Night *n* lights the *n* rightmost candles (as you face the menorah) plus the shamash. Candles are kindled
@@ -54,7 +57,8 @@ WLED_HOST=<controller> npm run stream -- --night 4 --minutes 30 --play
 ```
 
 Without `--play` the show renders offline. Playback stops as soon as anyone changes the controller. When it
-finishes, or on Ctrl-C, it restores the hold you started from.
+finishes, or on Ctrl-C, it restores the hold you started from. Each frame is one HTTP request, so the
+frame rate depends on the controller: an ESP32 on Wi-Fi manages about 12 frames per second.
 
 ## Address map
 
@@ -77,10 +81,12 @@ strip: with the reserved 33rd address it shifts every candle by one.
 
 ```
 src/layout.js     address map, which candles light each night, kindling order
+src/geometry.js   where each body address sits on the menorah, and which arm feeds which candle
 src/math.js       easing, blending and hash noise
-src/evening.js    the evening's palette, colour passages and renewal timeline
-src/vein.js       light in the trunk
-src/flames.js     flame brightness and colour per bowl
+src/palette.js    the sequence of palettes the evening drifts through
+src/pump.js       the heartbeat: opening, kindling pulses, beats and surges
+src/energy.js     light in the trunk and arches
+src/flames.js     flame brightness, colour and lean per bowl
 src/frame.js      one full frame for the controller (createShow)
 src/holds.js      native WLED hold presets
 src/openings.js   native WLED opening playlists
@@ -97,8 +103,8 @@ test/             node --test suites and fixtures
 npm test
 ```
 
-The tests check the night-to-candle mapping and the kindling order. They check that the pedestal, dividers
-and reserved address stay dark in every preset and frame, and that every preset fits in WLED's 32
-segments. They check that each opening ends on the right hold, and that streaming restores the hold
+The tests check the night-to-candle mapping and the kindling order, and that each arch arm rises to the
+candle it feeds. They check that the pedestal, dividers and reserved address stay dark in every preset and
+frame, that no arch goes dark during the show, and that every preset fits in WLED's 32 segments. They check that each opening ends on the right hold, and that streaming restores the hold
 (against a fake controller). `test/fixtures/presets.json` is the verified preset set: any change to the
 output shows up as a fixture diff.
