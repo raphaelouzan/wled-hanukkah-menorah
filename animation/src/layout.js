@@ -1,15 +1,22 @@
 // Address map of the walnut-and-marble menorah as wired to one WLED controller.
-// GPIO 16 drives 160 FCOB addresses: 0-9 sit inside the pedestal, 10-26 run up the
-// trunk and 27-159 follow the four arches. GPIO 2 drives the 32-LED SK6812 RGBW
-// candle strip at 160-191, plus one reserved address (192) that stays dark.
+// GPIO 16 drives 160 FCOB addresses: 0-9 sit inside the pedestal, 10-27 climb the trunk
+// and the innermost arch's left arm, and 28-159 run through the 2nd, 3rd and outer arches.
+// GPIO 2 drives the 32-LED SK6812 RGBW candle strip at 160-191, plus one reserved
+// address (192) that stays dark.
 
 export const BODY_LENGTH = 160;
 export const HIDDEN = 10;
-export const ARCH_START = 27;
+export const ARCH_START = 28;
 export const CROWN_START = 160;
 export const CROWN_LENGTH = 33;
 export const TOTAL = CROWN_START + CROWN_LENGTH;
 export const MAX_SEGMENTS = 32;
+
+// The 2nd, 3rd and outer arch as [first, end) addresses, each centred on its arch's
+// bottom and running left to right, right to left, left to right. The addresses between
+// them cross from one arch top to the next. Measured with test patterns on the mounted
+// menorah (December 2026); if your strip sits differently, re-measure these.
+export const ARCHES = [[28, 55], [63, 97], [97, 152]];
 
 // WLED bus config as [data pin, start, length, LED type].
 export const BUSES = [[16, 0, BODY_LENGTH, 22], [2, CROWN_START, CROWN_LENGTH, 30]];

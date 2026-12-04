@@ -36,9 +36,8 @@ test('refuses to stream unless one of the hold presets is selected', async () =>
   assert.equal(wled.frames.length, 0);
 });
 
-test('streams whole frames and restores the hold afterwards', async () => {
+test('streams over Classic from a Living hold, then restores Living', async () => {
   const wled = fakeController(41);
-  assert.ok(wled.state.seg.some(s => s.mi && s.rev), 'Living mirrors its arches');
   const sent = await stream({ api: wled.api, show: createShow(), night: 1, seconds: 0.35, log: () => {} });
   assert.ok(sent >= 2);
   assert.equal(wled.frames.length, sent);
@@ -46,5 +45,5 @@ test('streams whole frames and restores the hold afterwards', async () => {
   assert.equal(pixels, 193);
   assert.equal(wled.state.ps, 41);
   assert.ok(wled.state.seg.every(s => !s.frz));
-  assert.ok(wled.state.seg.some(s => s.mi && s.rev), 'mirrored arches are back');
+  assert.ok(wled.state.seg.some(s => s.mi && s.rev), 'Living, with its mirrored arches, is back');
 });

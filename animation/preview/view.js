@@ -1,8 +1,8 @@
 // Draws one frame onto a canvas using the menorah's real proportions (millimetres,
-// x to the right, z up). The arch addresses follow the strip's serpentine A1 → A4: from
-// the top of the trunk it turns to the viewer's left, runs A1 left to right, then alternates.
-import { ARCH_START, HIDDEN, SHAMASH, VESSELS } from '../src/layout.js';
-import { ARCH_PIXELS, BODY_TOP, CENTER_Z, MARBLE, OUTER_R, SHAMASH_TOP, TRUNK, candleX } from '../src/geometry.js';
+// x to the right, z up), with every address where the measured map puts it.
+import { ARCH_START, BODY_LENGTH, HIDDEN, SHAMASH, VESSELS } from '../src/layout.js';
+import { ARCH_RADIUS, BODY_TOP, CENTER_Z, MARBLE, OUTER_R, SHAMASH_TOP, TRUNK, TRUNK_LENGTH, candleX, place }
+  from '../src/geometry.js';
 
 const SCALE = 4.1, ORIGIN_X = 560, ORIGIN_Z = 1075;
 const X = x => ORIGIN_X + x * SCALE, Z = z => ORIGIN_Z - z * SCALE;
@@ -32,28 +32,33 @@ function windows() {
   return p;
 }
 
+// Each body pixel is drawn where place() puts it. The innermost arch has no pixels of its
+// own; the trunk's top pixels curl into it, so it takes their colour.
 function marbleGlow(ctx, body) {
   ctx.save();
   ctx.filter = 'blur(7px)';
-  let pixel = ARCH_START;
-  ARCH_PIXELS.forEach((count, arch) => {
+  const step = TRUNK_LENGTH / (ARCH_START - HIDDEN);
+  // Draws the window band of an arch between two angles (from < to, both in [π, 2π]).
+  const band = (arch, from, to, color) => {
     const [inner, outer] = MARBLE[arch];
-    const leftToRight = arch % 2 === 0;
     ctx.lineWidth = (outer - inner) * SCALE;
-    for (let i = 0; i < count; i++, pixel++) {
-      const along = t => (leftToRight ? t : 1 - t);
-      const angle = t => Math.PI + armPad(outer) + along(t) * (Math.PI - 2 * armPad(outer));
-      const [a, b] = [angle(i / count), angle((i + 1) / count)].sort((p, q) => p - q);
-      ctx.strokeStyle = css(lift(body[pixel]));
-      ctx.beginPath();
-      ctx.arc(X(0), Z(CENTER_Z), (inner + outer) / 2 * SCALE, -a, -b, true);
-      ctx.stroke();
+    ctx.strokeStyle = css(lift(color));
+    ctx.beginPath();
+    ctx.arc(X(0), Z(CENTER_Z), (inner + outer) / 2 * SCALE, -from, -to, true);
+    ctx.stroke();
+  };
+  band(0, Math.PI, 2 * Math.PI, body[ARCH_START - 1]);
+  for (let pixel = HIDDEN; pixel < BODY_LENGTH; pixel++) {
+    const spot = place(pixel);
+    if (spot.trunk !== undefined) {
+      ctx.fillStyle = css(lift(body[pixel]));
+      ctx.fillRect(X(-TRUNK.halfWidth), Z(TRUNK.bottom + spot.trunk + step / 2 + 1), 2 * TRUNK.halfWidth * SCALE, (step + 2) * SCALE);
+      continue;
     }
-  });
-  const step = (TRUNK.top - TRUNK.bottom) / (ARCH_START - HIDDEN);
-  for (let i = 0; i < ARCH_START - HIDDEN; i++) {
-    ctx.fillStyle = css(lift(body[HIDDEN + i]));
-    ctx.fillRect(X(-TRUNK.halfWidth), Z(TRUNK.bottom + (i + 1) * step + 1), 2 * TRUNK.halfWidth * SCALE, (step + 2) * SCALE);
+    const radius = ARCH_RADIUS[spot.arch];
+    const angle = 1.5 * Math.PI + spot.side * spot.along / radius;
+    const half = 3.6 / radius;     // a little over half the 6.25 mm pixel pitch
+    band(spot.arch, Math.max(angle - half, Math.PI), Math.min(angle + half, 2 * Math.PI), body[pixel]);
   }
   ctx.restore();
 }

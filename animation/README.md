@@ -39,7 +39,7 @@ overwrite a preset of yours that sits on one of the IDs below.
 
 | ID | Preset |
 |---|---|
-| 41–48 | Living Night 1–8, the default: waves rise up the trunk and, in each mirrored arch, from its bottom up both arms; each flame's inner pixel runs at its arch's wave speed, so it brightens in step with the waves. A faint ember on unlit bowls |
+| 41–48 | Living Night 1–8, the default: waves rise up the trunk and, in each mirrored arch, from its bottom up both arms. The shamash sits mid-strip, so one mirrored crown wave swells out from it to both ends, carrying the arches' palette and settling to candlelight. Solid segments layered on top keep unlit bowls at an ember and dividers dark |
 | 30, 52–57, 31 | Opening for Night 1, Nights 2–7 and Night 8. Each ends on that night's Living hold |
 | 11–18 | Classic Night 1–8, the alternative: Colorwaves across the body; the flames breathe, the shamash slowest |
 | 21–29, 60–80 | Opening stages used by the openings |
@@ -50,7 +50,7 @@ night's opening.
 ## Stream the show
 
 The Living holds run on the controller by themselves at full frame rate. The streamed show is an alternative
-that needs a computer running. Select a Classic or Living hold in WLED, then run:
+that needs a computer running. Select a Classic or Living hold in WLED (a Living stream plays over that night's Classic hold and restores Living after), then run:
 
 ```sh
 WLED_HOST=<controller> npm run stream -- --night 4 --play          # one performance
@@ -65,7 +65,7 @@ frame rate depends on the controller: an ESP32 on Wi-Fi manages about 12 frames 
 
 | Output | Addresses | Strip |
 |---|---|---|
-| GPIO 16 | 0–9 dark inside the pedestal · 10–26 trunk · 27–159 arches | FCOB WS2812B, GRB, 160 LEDs/m |
+| GPIO 16 | 0–9 dark inside the pedestal · 10–27 trunk and the innermost arch's left arm · 28–159 the other three arches (see `ARCHES` in `src/layout.js`) | FCOB WS2812B, GRB, 160 LEDs/m |
 | GPIO 2 | 160–191 candles · 192 reserved, dark | SK6812 RGBW, 144 LEDs/m |
 
 Candle pixels, counted from the rightmost candle (crown index 0 = address 160):
@@ -75,7 +75,7 @@ Candle pixels, counted from the rightmost candle (crown index 0 = address 160):
 | Crown index | 0–2 | 3–5 | 7–9 | 11–13 | 14–17 | 18–20 | 22–24 | 26–28 | 29–31 |
 
 Indices 6, 10, 21 and 25 sit under the dividers and stay dark. If your strip is wired differently, edit
-`src/layout.js`. It is the only place the map lives. Don't use WLED's bus *reverse* option on the candle
+`src/layout.js`. It is the only place the map lives, including the measured arch ranges. Don't use WLED's bus *reverse* option on the candle
 strip: with the reserved 33rd address it shifts every candle by one.
 
 ## Layout

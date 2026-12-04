@@ -30,7 +30,7 @@ This **replaces** any presets you already have. Back yours up first with *Backup
 
 | Preset | Name |
 |---|---|
-| 41–48 | Living Night 1 … Living Night 8: the default look. Waves of colour rise up the trunk and out through each arch to the candles; each flame flickers and brightens as a wave arrives. Unlit bowls keep a faint ember |
+| 41–48 | Living Night 1 … Living Night 8: the default look. Waves of colour rise up the trunk and from each arch's bottom up both arms; at the candles a slow swell spreads out from the shamash, carrying the arches' colour and settling to warm candlelight. Unlit bowls keep a faint ember |
 | 30 | Night 1 opening (plays the opening, then holds Living Night 1) |
 | 52–57 | Night 2 … Night 7 openings (each plays the opening, then holds that night's Living preset) |
 | 31 | Night 8 opening (plays the opening, then holds Living Night 8) |
@@ -50,8 +50,11 @@ A master brightness of about 128–190 looks best in a living room. At full brig
 **Output 1 (FCOB, 160 addresses)**
 
 - 0–9: inside the pedestal, kept dark
-- 10–26: trunk
-- 27–159: the four arches, threaded inner, outer, inner, outer
+- 10–27: up the trunk and into the innermost arch's left arm
+- 28–54: 2nd arch, left to right · 55–62: across to the 3rd arch
+- 63–96: 3rd arch, right to left · 97–151: outer arch, left to right · 152–159: end of the strip
+
+Each arch range is centred on that arch's bottom, which is what lets Living's waves rise evenly up both arms. These were measured on the original menorah with test patterns. If your strip sits differently, light one range at a time and adjust `ARCHES` in `animation/src/layout.js`.
 
 If more or less of your strip ends up in the pedestal, change where segment 0 ends and where segment 1 starts in each preset.
 

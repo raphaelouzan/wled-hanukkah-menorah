@@ -9,25 +9,33 @@ const effects = fixture('effects.json');
 const presets = buildPresets(effects);
 const solid = effects.indexOf('Solid');
 const segments = preset => preset.seg.filter(s => s.stop > s.start);
-const shows = (s, address) => s.start <= address && address < s.stop && (s.fx !== solid || s.col[0].some(Boolean));
-const litVessels = preset => VESSELS.map((_, v) => v).filter(v => segments(preset).some(s =>
-  s.start >= CROWN_START + VESSELS[v][0] && s.stop <= CROWN_START + VESSELS[v][1] && s.fx !== solid && s.col[0].some(Boolean)));
+// WLED draws segments in order, so what an address shows is the last segment covering it.
+const top = (preset, address) => segments(preset).filter(s => s.start <= address && address < s.stop).pop();
+const shows = s => s && (s.fx !== solid || s.col[0].some(Boolean));
+const burns = s => s.fx !== solid && s.col.some(c => c.some(Boolean));
+const litVessels = preset => VESSELS.map((_, v) => v).filter(v => {
+  const [first, end] = VESSELS[v];
+  return Array.from({ length: end - first }, (_, i) => top(preset, CROWN_START + first + i)).every(burns);
+});
 
 test('generated presets match the committed fixture', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(presets)), fixture('presets.json'));
 });
 
-test('every preset fits in 32 segments without overlaps', () => {
+test('every preset fits in 32 segments, and only Solid segments are layered over others', () => {
   for (const preset of Object.values(presets).filter(p => p.seg)) {
     assert.ok(preset.seg.length <= MAX_SEGMENTS, preset.n);
-    const used = segments(preset).sort((a, b) => a.start - b.start);
-    used.slice(1).forEach((s, i) => assert.ok(s.start >= used[i].stop, preset.n));
+    // WLED redraws Solid segments after any moving one, so they can safely sit on top.
+    segments(preset).forEach((s, i) => {
+      const below = segments(preset).slice(0, i).some(b => b.start < s.stop && s.start < b.stop);
+      assert.ok(!below || s.fx === solid, `${preset.n} segment ${s.id}`);
+    });
   }
 });
 
 test('pedestal, dividers and the reserved address stay dark', () => {
   for (const preset of Object.values(presets).filter(p => p.seg)) {
-    for (const address of darkAddresses()) assert.ok(!segments(preset).some(s => shows(s, address)), `${preset.n} @${address}`);
+    for (const address of darkAddresses()) assert.ok(!shows(top(preset, address)), `${preset.n} @${address}`);
   }
 });
 
@@ -38,8 +46,10 @@ test('each hold lights exactly that night\'s bowls; Living keeps an ember on the
     const living = presets[PRESET_IDS.living[night]];
     assert.deepEqual(litVessels(living), expected);
     for (const [start, stop] of VESSELS.filter((_, v) => !isLit(night, v))) {
-      const unlit = segments(living).filter(s => s.start >= CROWN_START + start && s.stop <= CROWN_START + stop);
-      assert.ok(unlit.every(s => s.fx === solid && s.col[0].some(Boolean)));
+      for (let address = CROWN_START + start; address < CROWN_START + stop; address++) {
+        const s = top(living, address);
+        assert.ok(s.fx === solid && s.col[0].some(Boolean), `night ${night} @${address}`);
+      }
     }
   }
 });

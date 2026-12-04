@@ -9,6 +9,9 @@ import { PRESET_IDS } from './presets.js';
 const FRAME_MS = 50;
 const OWNERSHIP_CHECK_MS = 450;
 const HOLDS = [...Object.values(PRESET_IDS.classic), ...Object.values(PRESET_IDS.living)];
+// Living layers segments over the crown, but frames need one segment per address, so a
+// stream started from Living plays over that night's Classic hold.
+const CLASSIC_FOR = Object.fromEntries(Object.entries(PRESET_IDS.living).map(([night, id]) => [id, PRESET_IDS.classic[night]]));
 
 export function wledClient(host, { fetch = globalThis.fetch } = {}) {
   return async function api(path, payload) {
@@ -53,7 +56,7 @@ function checkController(cfg, { state, info }) {
     throw new Error(`Expected the active segments to cover addresses 0-${TOTAL - 1} once each`);
   }
   if (!state.on || !HOLDS.includes(state.ps) || state.pl >= 0 || info.live ||
-      activeSegments(state).some(s => !s.on || s.frz || s.grp !== 1 || s.spc || s.of)) {
+      activeSegments(state).some(s => !s.on || s.frz || s.grp !== 1 || s.spc || s.of || s.rev || s.mi)) {
     throw new Error('Select a Classic or Living Night hold in WLED before streaming');
   }
 }
@@ -65,20 +68,20 @@ const toWire = (color, gain) => {
 
 // Plays `loops` performances (or one continuous run of `seconds`). Returns frames sent.
 export async function stream({ api, show, night, loops = 1, seconds, log = console.log, signal }) {
-  const [cfg, initial] = await Promise.all([api('cfg'), api('si')]);
-  checkController(cfg, initial);
-  const hold = initial.state.ps;
-  let { state } = initial;
-  // Frames address pixels directly, so mirrored or reversed segments are flattened while
-  // the show plays; restoring the hold puts them back.
-  if (activeSegments(state).some(s => s.mi || s.rev)) {
-    await api('state', { seg: activeSegments(state).map(({ id }) => ({ id, mi: false, rev: false })) });
-    ({ state } = await api('si'));
+  const [cfg, first] = await Promise.all([api('cfg'), api('si')]);
+  let current = first;
+  const hold = current.state.ps;
+  if (CLASSIC_FOR[hold] && current.state.pl < 0) {
+    await api('state', { ps: CLASSIC_FOR[hold] });
+    await delay(400);
+    current = await api('si');
   }
-  const segments = activeSegments(state);
+  checkController(cfg, current);
+  const playing = current.state.ps;   // the hold the frames play over
+  const segments = activeSegments(current.state);
   const settings = settingsOf(segments);
   // We still own the controller while it shows our frozen frames and nothing else changed.
-  const owns = ({ state, info }) => state.on && !info.live && state.pl < 0 && [-1, hold].includes(state.ps) &&
+  const owns = ({ state, info }) => state.on && !info.live && state.pl < 0 && [-1, playing].includes(state.ps) &&
     activeSegments(state).every(s => s.frz) && settingsOf(activeSegments(state)) === settings;
 
   let sent = 0, attempted = false, released = false;

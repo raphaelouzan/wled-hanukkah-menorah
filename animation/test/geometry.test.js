@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARCH_START, BODY_LENGTH, HIDDEN, SHAMASH, VESSELS } from '../src/layout.js';
-import { ARCH_PIXELS, ARCH_RADIUS, CANDLE_PITCH, armVessel, candleX, place, vesselArm } from '../src/geometry.js';
+import { ARCH_START, ARCHES, BODY_LENGTH, HIDDEN, SHAMASH, VESSELS } from '../src/layout.js';
+import { ARCH_RADIUS, CANDLE_PITCH, armLength, armVessel, candleX, place, vesselArm } from '../src/geometry.js';
 
 test('each arch arm rises to the candle above it', () => {
   ARCH_RADIUS.forEach((radius, arch) => {
@@ -15,12 +15,18 @@ test('each arch arm rises to the candle above it', () => {
   assert.equal(candleX(SHAMASH), 0);
 });
 
-test('every body address has one place: pedestal, trunk or an arch arm', () => {
-  assert.equal(ARCH_PIXELS.reduce((a, b) => a + b, 0), BODY_LENGTH - ARCH_START);
+test('every body address has one place, and each arch range is centred on its bottom', () => {
   for (let pixel = 0; pixel < HIDDEN; pixel++) assert.equal(place(pixel), null);
   for (let pixel = HIDDEN; pixel < ARCH_START; pixel++) assert.ok(place(pixel).trunk > 0);
-  // The strip turns left from the trunk: the first arch address is A1's left arm top.
-  const first = place(ARCH_START), last = place(ARCH_START + ARCH_PIXELS[0] - 1);
-  assert.deepEqual([first.arch, first.side, last.side], [0, -1, 1]);
-  assert.ok(first.along > last.along - 1 && first.along > 30);
+  for (let pixel = ARCH_START; pixel < BODY_LENGTH; pixel++) {
+    const { arch, along } = place(pixel);
+    assert.ok(arch >= 1 && along >= 0 && along <= armLength(arch) + 1e-9, `address ${pixel}`);
+  }
+  ARCHES.forEach(([first, end], j) => {
+    const middle = place(Math.floor((first + end - 1) / 2));
+    assert.ok(middle.along < 6.25, `arch ${j + 1} bottom`);
+    // Directions alternate: the 2nd arch starts at its left arm top, the 3rd at its right.
+    assert.equal(place(first).side, j % 2 === 0 ? -1 : 1);
+    assert.equal(place(end - 1).side, j % 2 === 0 ? 1 : -1);
+  });
 });

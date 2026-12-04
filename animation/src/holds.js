@@ -1,9 +1,8 @@
 // Native WLED "hold" presets: one look per night that runs on the controller alone.
 // Segments follow the address map: pedestal, body (or trunk + arches), and for each
 // bowl its pixels split around the inner-edge accent pixel, with dark dividers between.
-import { ARCH_START, BODY_LENGTH, CROWN_LENGTH, CROWN_START, EMBER, HIDDEN, MAX_SEGMENTS, SHAMASH, VESSELS,
-  innerEdge, isLit } from './layout.js';
-import { ARCH_PIXELS } from './geometry.js';
+import { ARCH_START, ARCHES, BODY_LENGTH, CROWN_LENGTH, CROWN_START, EMBER, HIDDEN, MAX_SEGMENTS, SHAMASH, VESSELS,
+  darkAddresses, innerEdge, isLit } from './layout.js';
 
 const BLACK = [0, 0, 0, 0];
 const BODY_COLOR = [92, 46, 10];
@@ -15,19 +14,16 @@ const RANDOM_CYCLE = 1;    // WLED's shared random palette, so every segment cha
 
 // Per-bowl effect speeds, viewer's left to right, so neighbouring bowls never pulse together.
 const BREATHE_SPEED = { body: [40, 32, 24, 16, 0, 40, 32, 24, 16], edge: [16, 48, 40, 32, 24, 16, 48, 40, 32] };
-const CANDLE_SPEED = [70, 45, 85, 55, 0, 75, 50, 90, 40];   // straddles Candle's <=49 and 50-99 step sizes
 
 // Living: Running waves rise up the trunk and, in each mirrored and reversed arch, from
-// its bottom up both arms to the candles. WLED's Running phase comes from one global
-// clock times speed, so a one-pixel flame accent at the arch's speed brightens in
-// lockstep with the waves arriving under it (the shamash with the trunk's).
+// its bottom up both arms. The shamash sits at the middle of the crown strip, so one
+// mirrored, reversed wave across the whole crown swells out from the shamash to both
+// ends, carrying the arches' palette at its crest and settling to warm candlelight.
 const TRUNK_WAVE = { sx: 140, ix: 90 };
 const ARCH_WAVE = { sx: 110, ix: 60 };
+const CROWN_WAVE = { sx: 50, ix: 35 };
 const WAVE_FLOOR = [30, 10, 0];
-const FLAME = { peak: [255, 160, 35, 190], trough: [205, 72, 6, 55], depth: 165 };
-const SHAMASH_FLAME = { peak: [255, 190, 60, 230], trough: [200, 90, 10, 90], speed: 90, depth: 150 };
-const ACCENT = { peak: [255, 200, 70, 255], trough: [200, 70, 5, 40] };
-const COLOR_1 = 2;         // WLED palette "* Color 1": the segment's own first colour
+const CANDLELIGHT = [215, 95, 12, 90];
 
 function segment(segments, start, stop, fields) {
   segments.push({ id: segments.length, start, stop, on: true, bri: 255, grp: 1, spc: 0, of: 0,
@@ -75,24 +71,25 @@ export function classicHold(night, fx) {
   return finish(`Classic Night ${night} · ${night} + shamash`, segments, 1);
 }
 
-// Living, the default: energy rises up the trunk and out through the arches to the
-// flames, which flicker and brighten as each wave arrives. Unlit bowls keep a faint ember.
+// Living, the default. WLED draws segments in order, each over the last, and redraws Solid
+// segments after any moving one, so the crown wave is laid down first and Solid
+// segments on top keep unlit bowls at their ember and the dividers dark.
 export function livingHold(night, fx) {
   const segments = [];
   const wave = (speed, floor) => ({ sel: true, fx: fx.running, ...speed, pal: RANDOM_CYCLE, col: [BODY_COLOR, floor, BLACK] });
   segment(segments, 0, HIDDEN, { fx: fx.solid });
   segment(segments, HIDDEN, ARCH_START, wave(TRUNK_WAVE, WAVE_FLOOR));
+  // Arches mirror around their bottoms; the stretches between arch tops just carry the wave.
   let start = ARCH_START;
-  for (const count of ARCH_PIXELS) {
-    segment(segments, start, start + count, { ...wave(ARCH_WAVE, WAVE_FLOOR), mi: true, rev: true });
-    start += count;
+  for (const [first, end] of [...ARCHES, [BODY_LENGTH, BODY_LENGTH]]) {
+    if (start < first) segment(segments, start, first, wave(ARCH_WAVE, WAVE_FLOOR));
+    if (first < end) segment(segments, first, end, { ...wave(ARCH_WAVE, WAVE_FLOOR), mi: true, rev: true });
+    start = end;
   }
-  crown(segments, { fx: fx.solid }, (vessel, accent) => {
-    if (!isLit(night, vessel)) return { fx: fx.solid, col: [EMBER, BLACK, BLACK] };
-    if (accent) return { sel: true, fx: fx.running, sx: (vessel === SHAMASH ? TRUNK_WAVE : ARCH_WAVE).sx, pal: COLOR_1,
-      col: [ACCENT.peak, ACCENT.trough, BLACK] };
-    const flame = vessel === SHAMASH ? SHAMASH_FLAME : { ...FLAME, speed: CANDLE_SPEED[vessel] };
-    return { sel: true, fx: fx.candle, sx: flame.speed, ix: flame.depth, col: [flame.peak, flame.trough, BLACK] };
+  segment(segments, CROWN_START, CROWN_START + CROWN_LENGTH, { ...wave(CROWN_WAVE, CANDLELIGHT), mi: true, rev: true });
+  VESSELS.forEach(([first, end], vessel) => {
+    if (!isLit(night, vessel)) segment(segments, CROWN_START + first, CROWN_START + end, { fx: fx.solid, col: [EMBER, BLACK, BLACK] });
   });
+  for (const address of darkAddresses().filter(a => a >= CROWN_START)) segment(segments, address, address + 1, { fx: fx.solid });
   return finish(`Living Night ${night} · ${night} + shamash`, segments, 1);
 }
