@@ -1,5 +1,7 @@
 # WLED Hanukkah Menorah
 
+<p align="center"><img src="docs/menorah.jpg" alt="The printed menorah lit for the eighth night: walnut body, glowing marble arches and nine flames" width="420"></p>
+
 A 3D-printed Hanukkah menorah with backlit marble-effect arches and nine glowing flames, driven by a
 single [WLED](https://kno.wled.ge) controller. Pick the night on your phone and the right candles light,
 placed from the right with the shamash raised in the middle. An opening animation lights the
