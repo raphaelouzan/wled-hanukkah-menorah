@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menorah lighting preview</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; color: #f3e8d1; background: #12110f; }
+  body { max-width: 980px; margin: auto; padding: clamp(16px, 4vw, 48px); }
+  h1 { font: 400 clamp(1.8rem, 4.5vw, 3rem) Georgia, serif; margin: 0 0 6px; }
+  p, small { color: #bfb197; line-height: 1.55; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0; }
+  button, select { font: inherit; color: inherit; background: #26231e; border: 1px solid #766548; border-radius: 8px; padding: 8px 12px; }
+  #replay { color: #211a10; background: #e9b969; cursor: pointer; }
+  label { display: flex; align-items: center; gap: 6px; }
+  canvas { display: block; width: 100%; height: auto; border-radius: 12px; background: #0b0a09; }
+</style>
+</head>
+<body>
+<h1>Walnut and marble menorah</h1>
+<p>The opening, then the evening hold: the trunk lights, the shamash catches, and tonight's candles kindle from the newest (leftmost). Renewals then carry colour out through the arches. This page runs the same frame code that streams to the controller.</p>
+<div class="controls">
+  <label>Night <select id="night"></select></label>
+  <button id="replay">Light / Replay</button>
+  <label><input id="mirror" type="checkbox"> Mirror arch routing</label>
+  <output id="clock"></output>
+</div>
+<canvas id="view" width="1120" height="1100" aria-label="Animated menorah preview"></canvas>
+<small>Trunk addresses 10–26 are a bench estimate. The arches take the rest in serpentine order, shared out by arch length. Flip “Mirror arch routing” if your strip enters the first arch from the other side.</small>
+<script type="module">
+  import { createShow } from '../src/frame.js';
+  import { draw } from './view.js';
+
+  const ctx = document.getElementById('view').getContext('2d');
+  const night = document.getElementById('night');
+  const mirror = document.getElementById('mirror');
+  const clock = document.getElementById('clock');
+  for (let n = 1; n <= 8; n++) night.add(new Option(`Night ${n} · ${n} + shamash`, n));
+
+  let show = createShow(), start = performance.now();
+  const restart = () => { show = createShow(); start = performance.now(); };
+  document.getElementById('replay').onclick = restart;
+  night.onchange = restart;
+  (function tick(now) {
+    const time = (now - start) / 1000;
+    draw(ctx, show.frame(Number(night.value), time), { mirrored: mirror.checked });
+    clock.value = `${time.toFixed(1)} s`;
+    requestAnimationFrame(tick);
+  })(performance.now());
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  cad:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: cad } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      # Pedestal golden tests run only when these fonts match the ones the models were built with;
+      # otherwise they skip with a message.
+      - run: sudo apt-get install -y fonts-noto-core
+      - run: pip install -e '.[test]' ruff
+      - run: ruff check . && ruff format --check .
+      - run: pytest -q
+        env:
+          MENORAH_GOLDEN_DIR: ${{ github.workspace }}/models
+          MENORAH_FONT_DIR: /usr/share/fonts/truetype/noto
+
+  animation:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: animation } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: npm test

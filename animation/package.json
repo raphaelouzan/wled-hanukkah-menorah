@@ -1,0 +1,19 @@
+{
+  "name": "menorah-animation",
+  "version": "1.0.0",
+  "description": "WLED lighting for a 3D-printed walnut-and-marble Hanukkah menorah: native presets, a streamed show and a browser preview",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "bin": {
+    "menorah-presets": "bin/presets.js",
+    "menorah-stream": "bin/stream.js",
+    "menorah-preview": "bin/preview.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "preview": "node bin/preview.js",
+    "presets": "node bin/presets.js",
+    "stream": "node bin/stream.js"
+  }
+}

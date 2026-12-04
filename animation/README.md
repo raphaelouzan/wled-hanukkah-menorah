@@ -1,0 +1,104 @@
+# Menorah animation
+
+Lighting for a 3D-printed walnut-and-marble Hanukkah menorah, driven by one
+[WLED](https://kno.wled.ge) controller. It has three parts:
+
+- **Native presets** that run on the controller by themselves: a hold for each night, plus an opening
+  that lights the shamash and kindles the candles in order.
+- **A streamed show** that a computer sends frame by frame over WLED's JSON API. In it, colour rises
+  through the trunk, crosses the arches and refills the flames.
+- **A browser preview** of that show, drawn to the menorah's real proportions.
+
+Night *n* lights the *n* rightmost candles (as you face the menorah) plus the shamash. Candles are kindled
+newest first: the leftmost of the night's candles, then moving right.
+
+Requires Node 18 or newer. There are no dependencies.
+
+## Preview
+
+```sh
+npm run preview          # then open http://localhost:8000/preview/
+```
+
+Choose a night and press **Light / Replay**. The page runs the same frame code that `menorah-stream`
+sends to the controller. It is served from this computer and makes no other network requests.
+
+## Generate presets
+
+```sh
+curl http://<controller>/json/eff > effects.json        # effect IDs differ between WLED builds
+curl http://<controller>/presets.json > mine.json       # optional: keep your existing presets
+node bin/presets.js effects.json mine.json > presets.json
+```
+
+Install `presets.json` with WLED → Config → Security & Updates → **Restore presets**. It refuses to
+overwrite a preset of yours that sits on one of the IDs below.
+
+| ID | Preset |
+|---|---|
+| 11–18 | Classic Night 1–8: Colorwaves across the body; the flames breathe, the shamash slowest |
+| 41–48 | Living Night 1–8: separate trunk and arches, waves rising up the trunk, flames flickering out of step, a faint ember on unlit bowls |
+| 30, 52–57, 31 | Opening for Night 1, Nights 2–7 and Night 8. Each ends on that night's Classic hold |
+| 21–29, 60–80 | Opening stages used by the openings |
+
+To start with tonight's opening at power-on, set Config → LED Preferences → *Apply preset at boot* to that
+night's opening.
+
+## Stream the show
+
+Select a Classic or Living hold in WLED, then run:
+
+```sh
+WLED_HOST=<controller> npm run stream -- --night 4 --play          # one performance
+WLED_HOST=<controller> npm run stream -- --night 4 --minutes 30 --play
+```
+
+Without `--play` the show renders offline. Playback stops as soon as anyone changes the controller. When it
+finishes, or on Ctrl-C, it restores the hold you started from.
+
+## Address map
+
+| Output | Addresses | Strip |
+|---|---|---|
+| GPIO 16 | 0–9 dark inside the pedestal · 10–26 trunk · 27–159 arches | FCOB WS2812B, GRB, 160 LEDs/m |
+| GPIO 2 | 160–191 candles · 192 reserved, dark | SK6812 RGBW, 144 LEDs/m |
+
+Candle pixels, counted from the rightmost candle (crown index 0 = address 160):
+
+| Candle | 1st | 2nd | 3rd | 4th | Shamash | 5th | 6th | 7th | 8th |
+|---|---|---|---|---|---|---|---|---|---|
+| Crown index | 0–2 | 3–5 | 7–9 | 11–13 | 14–17 | 18–20 | 22–24 | 26–28 | 29–31 |
+
+Indices 6, 10, 21 and 25 sit under the dividers and stay dark. If your strip is wired differently, edit
+`src/layout.js`. It is the only place the map lives. Don't use WLED's bus *reverse* option on the candle
+strip: with the reserved 33rd address it shifts every candle by one.
+
+## Layout
+
+```
+src/layout.js     address map, which candles light each night, kindling order
+src/math.js       easing, blending and hash noise
+src/evening.js    the evening's palette, colour passages and renewal timeline
+src/vein.js       light in the trunk
+src/flames.js     flame brightness and colour per bowl
+src/frame.js      one full frame for the controller (createShow)
+src/holds.js      native WLED hold presets
+src/openings.js   native WLED opening playlists
+src/presets.js    preset IDs and the full set
+src/wled.js       JSON-API streaming with ownership checks
+bin/              menorah-presets, menorah-stream, menorah-preview
+preview/          the browser preview
+test/             node --test suites and fixtures
+```
+
+## Tests
+
+```sh
+npm test
+```
+
+The tests check the night-to-candle mapping and the kindling order. They check that the pedestal, dividers
+and reserved address stay dark in every preset and frame, and that every preset fits in WLED's 32
+segments. They check that each opening ends on the right hold, and that streaming restores the hold
+(against a fake controller). `test/fixtures/presets.json` is the verified preset set: any change to the
+output shows up as a fixture diff.

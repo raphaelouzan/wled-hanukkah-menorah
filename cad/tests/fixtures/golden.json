@@ -1,0 +1,18 @@
+{
+  "fonts": {
+    "NotoSansHebrew-Bold.ttf": "d3b01343f71e8a93fffb84c345a1aecbaf4694b98d0eaace916cb9eac9e6dcd3",
+    "NotoSerifHebrew-Bold.ttf": "95150a28d438cba6c79393ef18ad06f39a8b53a7d457e61d8c9d585176ef36da"
+  },
+  "parts": {
+    "front_shell": {"file": "01a-front-shell-walnut.stl", "volume": 115587.5547, "area": 70687.0017, "bounds": [[-93.75, -123.400002, 0.0], [93.75, 123.400002, 8.5]], "centroid": [19.404723, 0.0, 3.601338]},
+    "front_inlay": {"file": "01b-front-inlay-marble-0.6mm.stl", "volume": 8645.3087, "area": 29839.0602, "bounds": [[-68.535187, -112.745689, 0.0], [42.489941, 112.745689, 0.6]], "centroid": [-6.958639, 0.0, 0.3]},
+    "back_shell": {"file": "02a-back-shell-walnut.stl", "volume": 260745.8573, "area": 111312.9998, "bounds": [[-93.75, -123.400002, 0.0], [93.75, 123.400002, 23.4]], "centroid": [-17.44741, -0.0, 8.429027]},
+    "back_inlay": {"file": "02b-back-inlay-marble-0.6mm.stl", "volume": 8645.3087, "area": 29839.0602, "bounds": [[-42.489941, -112.745689, 0.0], [68.535187, 112.745689, 0.6]], "centroid": [6.958639, 0.0, 0.3]},
+    "pedestal_serif": {"file": "03-pedestal-serif-hebrew-ALT.stl", "volume": 124390.062, "area": 42961.2558, "bounds": [[-83.0, -31.0, 0.0], [83.0, 31.0, 47.0]], "centroid": [-0.375836, -0.240872, 22.09642]},
+    "pedestal_sans": {"file": "03-pedestal-sans-hebrew.stl", "volume": 124115.9999, "area": 43069.488, "bounds": [[-83.0, -31.0, 0.0], [83.0, 31.0, 47.0]], "centroid": [-0.379236, -0.240141, 22.121262]},
+    "hatch_tpu": {"file": "04-base-hatch-TPU-ALT.stl", "volume": 21273.7195, "area": 15211.3697, "bounds": [[-72.800003, -25.219999, 0.0], [72.800003, 25.219999, 3.0]], "centroid": [-0.0, -0.0, 1.508164]},
+    "hatch_pla": {"file": "04-base-hatch-PLA.stl", "volume": 20777.3264, "area": 15449.7379, "bounds": [[-72.779999, -25.200001, 0.0], [72.779999, 25.200001, 3.0]], "centroid": [-0.0, -0.0, 1.50811]},
+    "flame_vessel": {"file": "05-flame-print-9x.stl", "volume": 1175.3292, "area": 4107.7149, "bounds": [[-11.029296, -11.029296, 0.0], [11.029296, 11.029296, 42.400002]], "centroid": [-0.0, -0.0, 14.009461]},
+    "candle_tray": {"file": "06-OPTIONAL-crown-light-tray.stl", "volume": 12390.8411, "area": 18330.0716, "bounds": [[-111.599998, -8.52, 0.0], [111.599998, 8.52, 30.5]], "centroid": [-0.0, 0.0, 7.680889]}
+  }
+}
