@@ -30,15 +30,16 @@ This **replaces** any presets you already have. Back yours up first with *Backup
 
 | Preset | Name |
 |---|---|
-| 11–18 | Classic Night 1 … Classic Night 8 |
-| 30 | Classic Night 1 · Opening (plays the opening, then holds Night 1) |
-| 52–57 | Classic Night 2 … Night 7 · Opening (each plays the opening, then holds that night) |
-| 31 | Classic Night 8 · Opening (plays the opening, then holds Night 8) |
+| 41–48 | Living Night 1 … Living Night 8: the default look. Waves rise up the trunk, the flames flicker out of step, and unlit bowls keep a faint ember |
+| 30 | Night 1 opening (plays the opening, then holds Living Night 1) |
+| 52–57 | Night 2 … Night 7 openings (each plays the opening, then holds that night's Living preset) |
+| 31 | Night 8 opening (plays the opening, then holds Living Night 8) |
+| 11–18 | Classic Night 1 … Classic Night 8: the alternative look, with Colorwaves across the body and breathing flames |
 | 21–29, 60–80 | Opening frames used by the opening presets. Don't delete them. |
 | 32 / 33 | Plasma: Classic Night 8 / Plasma: Living Flames |
 | 9 | DJ Light (audio-reactive, needs a WLED build with the AudioReactive usermod and a mic) |
 
-Each opening lights the shamash first, then kindles the newest (leftmost) candle and moves right, as candles are lit by hand.
+Each opening lights the shamash first, then kindles the newest (leftmost) candle and moves right, as candles are lit by hand, then settles into that night's Living preset.
 
 **Startup preset:** Config → LED Preferences → *Apply preset at boot*. Change it each evening to that night's opening (30, 52–57, 31) or hold, or set it to 0 so the menorah starts with its last state. If you leave it on Night 8, the menorah will show eight candles whenever it powers on.
 

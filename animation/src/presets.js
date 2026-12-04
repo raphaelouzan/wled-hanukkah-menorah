@@ -17,7 +17,7 @@ export const PRESET_IDS = {
   classic: byNight(n => 10 + n),               // 11-18
   living: byNight(n => 40 + n),                // 41-48
   opening: { rise: 21, shamash: 22, frames: frameIds,
-    playlist: byNight(n => (n === 1 ? 30 : n === 8 ? 31 : 50 + n)) },  // 30, 52-57, 31
+    playlist: byNight(n => (n === 1 ? 30 : n === 8 ? 31 : 50 + n)) },  // 30, 52-57, 31; end on Living
 };
 
 const EFFECTS = { solid: 'Solid', wipe: 'Wipe', breathe: 'Breathe', candle: 'Candle',
@@ -40,7 +40,7 @@ export function buildPresets(effectNames) {
     presets[PRESET_IDS.living[n]] = livingHold(n, fx);
   }
   const hold8 = presets[PRESET_IDS.classic[8]];
-  Object.assign(presets, openings(hold8, fx, { ...PRESET_IDS.opening, hold: PRESET_IDS.classic }));
+  Object.assign(presets, openings(hold8, fx, { ...PRESET_IDS.opening, hold: PRESET_IDS.living }));
   return presets;
 }
 

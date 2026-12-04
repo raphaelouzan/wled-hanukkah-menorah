@@ -1,5 +1,6 @@
 // Draws one frame onto a canvas using the menorah's real proportions (millimetres,
-// x to the right, z up). The arch addresses follow the strip's serpentine A1 → A4.
+// x to the right, z up). The arch addresses follow the strip's serpentine A1 → A4: from
+// the top of the trunk it turns to the viewer's left, runs A1 left to right, then alternates.
 import { ARCH_START, BODY_LENGTH, HIDDEN, SHAMASH, VESSELS } from '../src/layout.js';
 
 const CENTER_Z = 171, OUTER_R = 123.4, BODY_TOP = 208.5, SHAMASH_TOP = 220.5;
@@ -42,13 +43,13 @@ function windows() {
   return p;
 }
 
-function marbleGlow(ctx, body, mirrored) {
+function marbleGlow(ctx, body) {
   ctx.save();
   ctx.filter = 'blur(7px)';
   let pixel = ARCH_START;
   ARCH_PIXELS.forEach((count, arch) => {
     const [inner, outer] = MARBLE[arch];
-    const leftToRight = (arch % 2 === 0) !== mirrored;
+    const leftToRight = arch % 2 === 0;
     ctx.lineWidth = (outer - inner) * SCALE;
     for (let i = 0; i < count; i++, pixel++) {
       const along = t => (leftToRight ? t : 1 - t);
@@ -103,7 +104,7 @@ function pedestal(ctx) {
   ctx.fillText('מעוז צור', X(0), Z(9));
 }
 
-export function draw(ctx, { body, crown }, { mirrored = false } = {}) {
+export function draw(ctx, { body, crown }) {
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   pedestal(ctx);
   ctx.fillStyle = '#4a3423';
@@ -112,7 +113,7 @@ export function draw(ctx, { body, crown }, { mirrored = false } = {}) {
   ctx.clip(windows());
   ctx.fillStyle = '#2a2826';
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-  marbleGlow(ctx, body.map(toRgb), mirrored);
+  marbleGlow(ctx, body.map(toRgb));
   ctx.restore();
   VESSELS.forEach(([start, stop], vessel) => {
     const pixels = crown.slice(start, stop);

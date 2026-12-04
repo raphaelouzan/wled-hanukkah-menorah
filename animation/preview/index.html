@@ -22,18 +22,16 @@
 <div class="controls">
   <label>Night <select id="night"></select></label>
   <button id="replay">Light / Replay</button>
-  <label><input id="mirror" type="checkbox"> Mirror arch routing</label>
   <output id="clock"></output>
 </div>
 <canvas id="view" width="1120" height="1100" aria-label="Animated menorah preview"></canvas>
-<small>Trunk addresses 10–26 are a bench estimate. The arches take the rest in serpentine order, shared out by arch length. Flip “Mirror arch routing” if your strip enters the first arch from the other side.</small>
+<small>Trunk addresses 10–26 are a bench estimate. The arches take the rest in serpentine order, shared out by arch length: from the top of the trunk the strip turns left into the innermost arch, then alternates direction outward.</small>
 <script type="module">
   import { createShow } from '../src/frame.js';
   import { draw } from './view.js';
 
   const ctx = document.getElementById('view').getContext('2d');
   const night = document.getElementById('night');
-  const mirror = document.getElementById('mirror');
   const clock = document.getElementById('clock');
   for (let n = 1; n <= 8; n++) night.add(new Option(`Night ${n} · ${n} + shamash`, n));
 
@@ -43,7 +41,7 @@
   night.onchange = restart;
   (function tick(now) {
     const time = (now - start) / 1000;
-    draw(ctx, show.frame(Number(night.value), time), { mirrored: mirror.checked });
+    draw(ctx, show.frame(Number(night.value), time));
     clock.value = `${time.toFixed(1)} s`;
     requestAnimationFrame(tick);
   })(performance.now());

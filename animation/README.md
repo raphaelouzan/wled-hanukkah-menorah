@@ -36,9 +36,9 @@ overwrite a preset of yours that sits on one of the IDs below.
 
 | ID | Preset |
 |---|---|
-| 11–18 | Classic Night 1–8: Colorwaves across the body; the flames breathe, the shamash slowest |
-| 41–48 | Living Night 1–8: separate trunk and arches, waves rising up the trunk, flames flickering out of step, a faint ember on unlit bowls |
-| 30, 52–57, 31 | Opening for Night 1, Nights 2–7 and Night 8. Each ends on that night's Classic hold |
+| 41–48 | Living Night 1–8, the default: separate trunk and arches, waves rising up the trunk, flames flickering out of step, a faint ember on unlit bowls |
+| 30, 52–57, 31 | Opening for Night 1, Nights 2–7 and Night 8. Each ends on that night's Living hold |
+| 11–18 | Classic Night 1–8, the alternative: Colorwaves across the body; the flames breathe, the shamash slowest |
 | 21–29, 60–80 | Opening stages used by the openings |
 
 To start with tonight's opening at power-on, set Config → LED Preferences → *Apply preset at boot* to that

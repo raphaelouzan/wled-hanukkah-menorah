@@ -1,5 +1,5 @@
 // Native WLED opening playlists: the trunk rises, the shamash catches, then tonight's
-// candles kindle one by one, newest (leftmost) first, before the night's hold takes over.
+// candles kindle one by one, newest (leftmost) first, before the night's Living hold takes over.
 import { ARCH_START, BODY_LENGTH, CROWN_START, MAX_SEGMENTS, SHAMASH, VESSELS, kindlingOrder } from './layout.js';
 
 const BLACK = [0, 0, 0, 0];

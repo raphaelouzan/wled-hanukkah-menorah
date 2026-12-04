@@ -47,7 +47,7 @@ test('each hold lights exactly that night\'s bowls; Living keeps an ember on the
 test('openings kindle the shamash, then newest first, and end on that night\'s hold', () => {
   for (let night = 1; night <= 8; night++) {
     const { playlist } = presets[PRESET_IDS.opening.playlist[night]];
-    assert.equal(playlist.end, PRESET_IDS.classic[night]);
+    assert.equal(playlist.end, PRESET_IDS.living[night]);
     const stages = playlist.ps.map(id => litVessels(presets[id]));
     assert.deepEqual(stages[0], []);
     assert.deepEqual(stages[1], [SHAMASH]);
