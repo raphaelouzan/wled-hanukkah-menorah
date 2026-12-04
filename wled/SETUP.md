@@ -30,7 +30,7 @@ This **replaces** any presets you already have. Back yours up first with *Backup
 
 | Preset | Name |
 |---|---|
-| 41–48 | Living Night 1 … Living Night 8: the default look. Waves rise up the trunk, the flames flicker out of step, and unlit bowls keep a faint ember |
+| 41–48 | Living Night 1 … Living Night 8: the default look. Waves of colour rise up the trunk and out through each arch to the candles; each flame flickers and brightens as a wave arrives. Unlit bowls keep a faint ember |
 | 30 | Night 1 opening (plays the opening, then holds Living Night 1) |
 | 52–57 | Night 2 … Night 7 openings (each plays the opening, then holds that night's Living preset) |
 | 31 | Night 8 opening (plays the opening, then holds Living Night 8) |

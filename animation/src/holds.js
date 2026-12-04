@@ -3,6 +3,7 @@
 // bowl its pixels split around the inner-edge accent pixel, with dark dividers between.
 import { ARCH_START, BODY_LENGTH, CROWN_LENGTH, CROWN_START, EMBER, HIDDEN, MAX_SEGMENTS, SHAMASH, VESSELS,
   innerEdge, isLit } from './layout.js';
+import { ARCH_PIXELS } from './geometry.js';
 
 const BLACK = [0, 0, 0, 0];
 const BODY_COLOR = [92, 46, 10];
@@ -14,8 +15,19 @@ const RANDOM_CYCLE = 1;    // WLED's shared random palette, so every segment cha
 
 // Per-bowl effect speeds, viewer's left to right, so neighbouring bowls never pulse together.
 const BREATHE_SPEED = { body: [40, 32, 24, 16, 0, 40, 32, 24, 16], edge: [16, 48, 40, 32, 24, 16, 48, 40, 32] };
-const CANDLE_SPEED = [66, 34, 75, 45, 0, 62, 40, 70, 30];   // straddles Candle's <=49 and 50-99 step sizes
-const CANDLE_DEPTH = [155, 125, 165, 140, 0, 150, 120, 160, 130];
+const CANDLE_SPEED = [70, 45, 85, 55, 0, 75, 50, 90, 40];   // straddles Candle's <=49 and 50-99 step sizes
+
+// Living: Running waves rise up the trunk and, in each mirrored and reversed arch, from
+// its bottom up both arms to the candles. WLED's Running phase comes from one global
+// clock times speed, so a one-pixel flame accent at the arch's speed brightens in
+// lockstep with the waves arriving under it (the shamash with the trunk's).
+const TRUNK_WAVE = { sx: 140, ix: 90 };
+const ARCH_WAVE = { sx: 110, ix: 60 };
+const WAVE_FLOOR = [30, 10, 0];
+const FLAME = { peak: [255, 160, 35, 190], trough: [205, 72, 6, 55], depth: 165 };
+const SHAMASH_FLAME = { peak: [255, 190, 60, 230], trough: [200, 90, 10, 90], speed: 90, depth: 150 };
+const ACCENT = { peak: [255, 200, 70, 255], trough: [200, 70, 5, 40] };
+const COLOR_1 = 2;         // WLED palette "* Color 1": the segment's own first colour
 
 function segment(segments, start, stop, fields) {
   segments.push({ id: segments.length, start, stop, on: true, bri: 255, grp: 1, spc: 0, of: 0,
@@ -63,22 +75,24 @@ export function classicHold(night, fx) {
   return finish(`Classic Night ${night} · ${night} + shamash`, segments, 1);
 }
 
-// Living: trunk and arches move independently (waves rise up the trunk), bowls
-// flicker out of step, and unlit bowls keep a faint ember.
+// Living, the default: energy rises up the trunk and out through the arches to the
+// flames, which flicker and brighten as each wave arrives. Unlit bowls keep a faint ember.
 export function livingHold(night, fx) {
   const segments = [];
+  const wave = (speed, floor) => ({ sel: true, fx: fx.running, ...speed, pal: RANDOM_CYCLE, col: [BODY_COLOR, floor, BLACK] });
   segment(segments, 0, HIDDEN, { fx: fx.solid });
-  segment(segments, HIDDEN, ARCH_START, { sel: true, fx: fx.running, sx: 24, ix: 60, pal: RANDOM_CYCLE,
-    col: [BODY_COLOR, [150, 78, 14], BLACK] });
-  segment(segments, ARCH_START, BODY_LENGTH, { sel: true, fx: fx.colorwaves, sx: 6, ix: 56, pal: RANDOM_CYCLE,
-    col: [BODY_COLOR, BLACK, BLACK] });
+  segment(segments, HIDDEN, ARCH_START, wave(TRUNK_WAVE, WAVE_FLOOR));
+  let start = ARCH_START;
+  for (const count of ARCH_PIXELS) {
+    segment(segments, start, start + count, { ...wave(ARCH_WAVE, WAVE_FLOOR), mi: true, rev: true });
+    start += count;
+  }
   crown(segments, { fx: fx.solid }, (vessel, accent) => {
     if (!isLit(night, vessel)) return { fx: fx.solid, col: [EMBER, BLACK, BLACK] };
-    if (vessel === SHAMASH) return { sel: true, fx: fx.breathe, sx: accent ? 24 : 0, bri: accent ? 190 : 255,
-      pal: accent ? RANDOM_CYCLE : 0, col: [BRIGHT_PEAK, SHAMASH_TROUGH, BLACK] };
-    if (accent) return { sel: true, fx: fx.candle, sx: 40, ix: 200, bri: 190, pal: RANDOM_CYCLE,
-      col: [BRIGHT_PEAK, TROUGH, BLACK] };
-    return { sel: true, fx: fx.candle, sx: CANDLE_SPEED[vessel], ix: CANDLE_DEPTH[vessel], col: [PEAK, TROUGH, BLACK] };
+    if (accent) return { sel: true, fx: fx.running, sx: (vessel === SHAMASH ? TRUNK_WAVE : ARCH_WAVE).sx, pal: COLOR_1,
+      col: [ACCENT.peak, ACCENT.trough, BLACK] };
+    const flame = vessel === SHAMASH ? SHAMASH_FLAME : { ...FLAME, speed: CANDLE_SPEED[vessel] };
+    return { sel: true, fx: fx.candle, sx: flame.speed, ix: flame.depth, col: [flame.peak, flame.trough, BLACK] };
   });
-  return finish(`Living Night ${night} · ${night} + shamash`, segments, 2);
+  return finish(`Living Night ${night} · ${night} + shamash`, segments, 1);
 }

@@ -41,7 +41,8 @@ export function createPump(palette, rand = Math.random) {
   let seed = Math.floor(rand() * 10000);
   const beats = [];
 
-  const colorOf = (index, time) => blend(palette.at(0.37 * index, time), CREAM, 0.3);
+  // Opening pulses carry a little cream; evening beats carry the palette at full colour.
+  const colorOf = (index, time, cream = 0) => blend(palette.at(0.37 * index, time), CREAM, cream);
   // About every 28 beats the pump surges: it builds over a few beats, holds, and eases.
   // Noise nudges when each surge comes, and each has its own strength.
   function surgeAt(k) {
@@ -64,11 +65,11 @@ export function createPump(palette, rand = Math.random) {
 
   // Pulses launched between `from` and `to` seconds, opening ones included.
   function pulses(night, from, to) {
-    const list = CHARGING.map(([launch, strength], i) => ({ kind: 'charge', launch, strength, surge: 0, color: colorOf(i, 0) }));
+    const list = CHARGING.map(([launch, strength], i) => ({ kind: 'charge', launch, strength, surge: 0, color: colorOf(i, 0, 0.3) }));
     for (const [vessel, time] of Object.entries(ignitionTimes(night))) {
       const { arch, side } = vesselArm(Number(vessel));
       const launch = time - crossing(arch) / TRUNK_SPEED - armLength(arch) / ARM_SPEED;
-      list.push({ kind: 'kindle', launch, strength: 1, surge: 0, arch, side, color: colorOf(Number(vessel), 0) });
+      list.push({ kind: 'kindle', launch, strength: 1, surge: 0, arch, side, color: colorOf(Number(vessel), 0, 0.3) });
     }
     for (let k = 0; beat(k).launch <= to; k++) list.push(beat(k));
     return list.filter(p => p.launch >= from && p.launch <= to);

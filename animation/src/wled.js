@@ -53,7 +53,7 @@ function checkController(cfg, { state, info }) {
     throw new Error(`Expected the active segments to cover addresses 0-${TOTAL - 1} once each`);
   }
   if (!state.on || !HOLDS.includes(state.ps) || state.pl >= 0 || info.live ||
-      activeSegments(state).some(s => !s.on || s.frz || s.grp !== 1 || s.spc || s.of || s.rev || s.mi)) {
+      activeSegments(state).some(s => !s.on || s.frz || s.grp !== 1 || s.spc || s.of)) {
     throw new Error('Select a Classic or Living Night hold in WLED before streaming');
   }
 }
@@ -68,7 +68,14 @@ export async function stream({ api, show, night, loops = 1, seconds, log = conso
   const [cfg, initial] = await Promise.all([api('cfg'), api('si')]);
   checkController(cfg, initial);
   const hold = initial.state.ps;
-  const segments = activeSegments(initial.state);
+  let { state } = initial;
+  // Frames address pixels directly, so mirrored or reversed segments are flattened while
+  // the show plays; restoring the hold puts them back.
+  if (activeSegments(state).some(s => s.mi || s.rev)) {
+    await api('state', { seg: activeSegments(state).map(({ id }) => ({ id, mi: false, rev: false })) });
+    ({ state } = await api('si'));
+  }
+  const segments = activeSegments(state);
   const settings = settingsOf(segments);
   // We still own the controller while it shows our frozen frames and nothing else changed.
   const owns = ({ state, info }) => state.on && !info.live && state.pl < 0 && [-1, hold].includes(state.ps) &&

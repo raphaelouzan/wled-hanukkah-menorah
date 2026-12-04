@@ -39,7 +39,7 @@ overwrite a preset of yours that sits on one of the IDs below.
 
 | ID | Preset |
 |---|---|
-| 41–48 | Living Night 1–8, the default: separate trunk and arches, waves rising up the trunk, flames flickering out of step, a faint ember on unlit bowls |
+| 41–48 | Living Night 1–8, the default: waves rise up the trunk and, in each mirrored arch, from its bottom up both arms; each flame's inner pixel runs at its arch's wave speed, so it brightens in step with the waves. A faint ember on unlit bowls |
 | 30, 52–57, 31 | Opening for Night 1, Nights 2–7 and Night 8. Each ends on that night's Living hold |
 | 11–18 | Classic Night 1–8, the alternative: Colorwaves across the body; the flames breathe, the shamash slowest |
 | 21–29, 60–80 | Opening stages used by the openings |
@@ -49,7 +49,8 @@ night's opening.
 
 ## Stream the show
 
-Select a Classic or Living hold in WLED, then run:
+The Living holds run on the controller by themselves at full frame rate. The streamed show is an alternative
+that needs a computer running. Select a Classic or Living hold in WLED, then run:
 
 ```sh
 WLED_HOST=<controller> npm run stream -- --night 4 --play          # one performance

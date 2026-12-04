@@ -1,12 +1,13 @@
-// The evening's colour: a sequence of small palettes that the show drifts through,
-// crossfading from one to the next.
+// The evening's colour: a sequence of palettes that the show drifts through, crossfading
+// from one to the next. Each has several distinct hues, so neighbouring arches differ.
+// Every show opens on the spectrum.
 import { blend, smooth } from './math.js';
 
 const PALETTES = [
-  [[76, 134, 100], [128, 150, 68], [205, 178, 61]],    // olive grove
-  [[255, 183, 77], [255, 238, 192], [255, 130, 66]],   // candlelight
-  [[246, 153, 74], [203, 88, 45], [187, 91, 137]],     // dusk
-  [[43, 183, 157], [100, 113, 198], [187, 91, 137]],   // Galilee night
+  [[205, 178, 61], [108, 178, 77], [43, 183, 157], [100, 113, 198], [187, 91, 137], [246, 153, 74]],   // spectrum
+  [[128, 150, 68], [205, 178, 61], [255, 160, 50], [76, 134, 100], [43, 183, 157]],                    // olive grove
+  [[246, 153, 74], [203, 88, 45], [187, 91, 137], [120, 70, 170], [255, 183, 77]],                     // dusk
+  [[43, 183, 157], [60, 120, 200], [100, 113, 198], [187, 91, 137], [108, 178, 77]],                   // Galilee night
 ];
 const SECONDS = 75, CROSSFADE = 20;
 
@@ -20,7 +21,7 @@ function within(palette, offset) {
 }
 
 export function createPalette(rand = Math.random) {
-  let start = rand() * PALETTES.length * SECONDS;
+  let start = 0;
   return {
     // The colour at a position within the current palette, `time` seconds into the show.
     at(offset, time) {

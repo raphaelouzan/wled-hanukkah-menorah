@@ -1,7 +1,7 @@
 // Light in the trunk and arches. Every pulse is a bright head with a trailing tail; where
 // it passes it leaves a glow that fades over several seconds, so the marble fills up
 // beat by beat and never sits empty.
-import { gaussian, smooth } from './math.js';
+import { clamp, gaussian, smooth } from './math.js';
 import { BODY_LENGTH, isLit } from './layout.js';
 import { crossing, place } from './geometry.js';
 import { ARM_SPEED, TRUNK_SPEED, branchStart, branchWeight } from './pump.js';
@@ -9,8 +9,15 @@ import { ARM_SPEED, TRUNK_SPEED, branchStart, branchWeight } from './pump.js';
 const GLOW_FADE = 7;          // seconds for a deposit to fall to 1/e
 const DEPOSIT = 0.16;
 const MEMORY = 6 * GLOW_FADE;
-const AMBIENT = 0.12;
+const AMBIENT = 0.2;
 const GOLD = [255, 183, 77];
+const SATURATION = 1.5;
+
+// Push a colour away from its own grey, so the marble glows in colour rather than beige.
+function saturate(color) {
+  const grey = (color[0] + color[1] + color[2]) / 3;
+  return color.map(v => clamp(grey + (v - grey) * SATURATION, 0, 255));
+}
 
 // Bright head, then a tail that trails 30 mm behind it.
 const packet = behind => (behind < 0 ? gaussian(behind, 6) : Math.exp(-behind / 30));
@@ -54,9 +61,9 @@ export function bodyPixels(pump, palette, night, time) {
     // The resting glow takes the palette, its colours drifting outward along the arms.
     const flow = time / 14;
     const rest = spot.trunk !== undefined
-      ? palette.at(flow, time).map((v, i) => 0.6 * GOLD[i] + 0.4 * v)
-      : palette.at(flow - spot.along / 120 - spot.arch * 0.5, time);
-    const level = ambient + Math.min(1, glow * 0.9 + head * 0.35);
+      ? saturate(palette.at(flow, time)).map((v, i) => 0.5 * GOLD[i] + 0.5 * v)
+      : saturate(palette.at(flow - spot.along / 120 - spot.arch * 0.5, time));
+    const level = Math.min(1, ambient + glow * 1.2 + head * 0.4);
     return rest.map((v, i) => Math.min(255, Math.round(v * level + tint[i] * 0.75)));
   });
 }
