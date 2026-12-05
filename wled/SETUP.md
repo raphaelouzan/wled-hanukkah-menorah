@@ -17,7 +17,7 @@ Tested on WLED 0.15.4 (Gledopto build) running on a Gledopto GL-C-017WL-D. The p
 - **White management:** set to *None*. The presets send their own white values, which warm the natural-white LED up to candle color.
 - **Current model:** WLED estimates current from a per-LED figure. The FCOB strip is rated about 8 W/m, roughly 10 mA per LED at full white. With the default 55 mA, WLED overestimates it about 5× and dims the arches for no reason.
 - **Candle limit:** this one is set by heat, not by the supply. The LEDs sit right under thin PLA flames. If you raise it, run Night 8 for 30 minutes and touch the top bar: warm is fine, hot is not.
-- **Supply:** keep the two limits added together below what your 5 V supply can deliver.
+- **Supply:** use a 5 V supply rated 3 A or more with a barrel plug, and keep the two limits added together below what it can deliver. USB phone chargers and USB-to-DC cables sag under load: on the original menorah a 2.4 A one made the controller crash in a loop and lose its settings and presets.
 - Other boards use different pins. Use whichever two outputs your board exposes.
 
 ## 2. Load the presets
@@ -30,11 +30,12 @@ This **replaces** any presets you already have. Back yours up first with *Backup
 
 | Preset | Name |
 |---|---|
-| 41–48 | Living Night 1 … Living Night 8: the default look. Waves of colour rise up the trunk and from each arch's bottom up both arms; at the candles a slow swell spreads out from the shamash, carrying the arches' colour and settling to warm candlelight. Unlit bowls keep a faint ember |
+| 41–48 | Living Night 1 … Living Night 8: the default look. Waves of colour rise up the trunk and from each arch's bottom up both arms; at the candles a slow swell spreads out from the shamash, carrying the arches' colour and settling to warm candlelight. Every 35–85 seconds the trunk surges: sharper pulses rise and spread through the arches, and the candles brighten for a few seconds. Unlit bowls keep a faint ember. Each is a playlist that loops forever |
 | 30 | Night 1 opening (plays the opening, then holds Living Night 1) |
 | 52–57 | Night 2 … Night 7 openings (each plays the opening, then holds that night's Living preset) |
 | 31 | Night 8 opening (plays the opening, then holds Living Night 8) |
 | 11–18 | Classic Night 1 … Classic Night 8: the alternative look, with Colorwaves across the body and breathing flames |
+| 81–88, 91–94 | The calm Living hold for each night, and the four surge stages the Living playlists use. Don't delete them. |
 | 21–29, 60–80 | Opening frames used by the opening presets. Don't delete them. |
 | 32 / 33 | Plasma: Classic Night 8 / Plasma: Living Flames |
 | 9 | DJ Light (audio-reactive, needs a WLED build with the AudioReactive usermod and a mic) |

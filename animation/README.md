@@ -39,7 +39,8 @@ overwrite a preset of yours that sits on one of the IDs below.
 
 | ID | Preset |
 |---|---|
-| 41–48 | Living Night 1–8, the default: waves rise up the trunk and, in each mirrored arch, from its bottom up both arms. The shamash sits mid-strip, so one mirrored crown wave swells out from it to both ends, carrying the arches' palette and settling to candlelight. Solid segments layered on top keep unlit bowls at an ember and dividers dark |
+| 41–48 | Living Night 1–8, the default: an endless playlist of the calm hold (81–88) with a surge every 35–85 s. Calm: waves rise up the trunk and, in each mirrored arch, from its bottom up both arms. The shamash sits mid-strip, so one mirrored crown wave swells out from it to both ends, carrying the arches' palette and settling to candlelight. Solid segments layered on top keep unlit bowls at an ember and dividers dark |
+| 81–88 · 91–94 | Calm Living holds · surge stages shared by every night: the trunk, then the arches, switch to Saw (WLED crossfades only effect changes, and a faster Running would jump), then the candlelight brightens, then all settle |
 | 30, 52–57, 31 | Opening for Night 1, Nights 2–7 and Night 8. Each ends on that night's Living hold |
 | 11–18 | Classic Night 1–8, the alternative: Colorwaves across the body; the flames breathe, the shamash slowest |
 | 21–29, 60–80 | Opening stages used by the openings |
@@ -50,7 +51,7 @@ night's opening.
 ## Stream the show
 
 The Living holds run on the controller by themselves at full frame rate. The streamed show is an alternative
-that needs a computer running. Select a Classic or Living hold in WLED (a Living stream plays over that night's Classic hold and restores Living after), then run:
+that needs a computer running. Select a Classic or Living preset in WLED (a Living stream plays over that night's Classic hold and restarts the Living playlist after), then run:
 
 ```sh
 WLED_HOST=<controller> npm run stream -- --night 4 --play          # one performance

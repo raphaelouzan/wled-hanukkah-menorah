@@ -8,10 +8,12 @@ import { PRESET_IDS } from './presets.js';
 
 const FRAME_MS = 50;
 const OWNERSHIP_CHECK_MS = 450;
-const HOLDS = [...Object.values(PRESET_IDS.classic), ...Object.values(PRESET_IDS.living)];
+const HOLDS = Object.values(PRESET_IDS.classic);
 // Living layers segments over the crown, but frames need one segment per address, so a
-// stream started from Living plays over that night's Classic hold.
-const CLASSIC_FOR = Object.fromEntries(Object.entries(PRESET_IDS.living).map(([night, id]) => [id, PRESET_IDS.classic[night]]));
+// stream started from Living (its playlist or its calm hold) plays over that night's Classic.
+const CLASSIC_FOR = Object.fromEntries(Object.entries(PRESET_IDS.classic).flatMap(([night, classic]) =>
+  [[PRESET_IDS.living[night], classic], [PRESET_IDS.calm[night], classic]]));
+const selected = state => (state.pl >= 0 ? state.pl : state.ps);   // the playlist, if one is running
 
 export function wledClient(host, { fetch = globalThis.fetch } = {}) {
   return async function api(path, payload) {
@@ -70,8 +72,8 @@ const toWire = (color, gain) => {
 export async function stream({ api, show, night, loops = 1, seconds, log = console.log, signal }) {
   const [cfg, first] = await Promise.all([api('cfg'), api('si')]);
   let current = first;
-  const hold = current.state.ps;
-  if (CLASSIC_FOR[hold] && current.state.pl < 0) {
+  const hold = selected(current.state);
+  if (CLASSIC_FOR[hold]) {
     await api('state', { ps: CLASSIC_FOR[hold] });
     await delay(400);
     current = await api('si');
@@ -116,7 +118,7 @@ export async function stream({ api, show, night, loops = 1, seconds, log = conso
       await api('state', { ps: hold });
       await delay(400);
       const { state } = await api('si');
-      if (state.ps !== hold || activeSegments(state).some(s => s.frz)) {
+      if (selected(state) !== hold || activeSegments(state).some(s => s.frz)) {
         throw new Error(`Could not confirm hold ${hold}; select tonight's preset in WLED`);
       }
       log(`Restored hold preset ${hold}.`);

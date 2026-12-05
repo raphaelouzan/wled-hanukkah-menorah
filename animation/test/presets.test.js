@@ -43,7 +43,7 @@ test('each hold lights exactly that night\'s bowls; Living keeps an ember on the
   for (let night = 1; night <= 8; night++) {
     const expected = VESSELS.map((_, v) => v).filter(v => isLit(night, v));
     assert.deepEqual(litVessels(presets[PRESET_IDS.classic[night]]), expected);
-    const living = presets[PRESET_IDS.living[night]];
+    const living = presets[PRESET_IDS.calm[night]];
     assert.deepEqual(litVessels(living), expected);
     for (const [start, stop] of VESSELS.filter((_, v) => !isLit(night, v))) {
       for (let address = CROWN_START + start; address < CROWN_START + stop; address++) {
@@ -67,6 +67,48 @@ test('openings kindle the shamash, then newest first, and end on that night\'s h
     });
     assert.equal(stages.length, night + 1);
   }
+});
+
+test('each Living night loops its calm hold with surges 30-90 s apart', () => {
+  for (let night = 1; night <= 8; night++) {
+    const { playlist } = presets[PRESET_IDS.living[night]];
+    assert.equal(playlist.repeat, 0);
+    assert.equal(playlist.ps[0], PRESET_IDS.calm[night]);
+    assert.ok(playlist.ps.every(id => presets[id]), `night ${night}: every entry exists`);
+    assert.ok(playlist.ps.length <= 100);   // WLED's playlist limit
+    // Seconds between surge starts, wrapping around the loop.
+    const total = playlist.dur.reduce((a, b) => a + b, 0) / 10;
+    const starts = [];
+    playlist.ps.reduce((time, id, k) => { if (id === PRESET_IDS.surge.rise) starts.push(time); return time + playlist.dur[k] / 10; }, 0);
+    starts.forEach((start, k) => {
+      const gap = (starts[(k + 1) % starts.length] - start + total) % total || total;
+      assert.ok(gap >= 30 && gap <= 90, `night ${night}: ${gap} s between surges`);
+    });
+  }
+});
+
+test('surges touch the same segments every night, without jumps, and settle back exactly', () => {
+  const stages = Object.values(PRESET_IDS.surge).map(id => presets[id]);
+  for (let night = 1; night <= 8; night++) {
+    const calm = presets[PRESET_IDS.calm[night]].seg;
+    for (const stage of stages) {
+      for (const change of stage.seg) {
+        const before = calm[change.id];
+        assert.ok(before.stop > before.start && before.fx !== solid, `${stage.n}: segment ${change.id} is a calm wave`);
+        // Running's phase is the clock times its speed, and WLED crossfades only effect
+        // changes, so a stage may change speed or width only together with the effect.
+        if (change.fx === undefined || change.fx === before.fx) {
+          assert.equal(change.sx ?? before.sx, before.sx, `${stage.n} ${change.id}`);
+          assert.equal(change.ix ?? before.ix, before.ix, `${stage.n} ${change.id}`);
+        }
+      }
+    }
+    for (const change of presets[PRESET_IDS.surge.settle].seg) {
+      for (const [key, value] of Object.entries(change)) assert.deepEqual(value, calm[change.id][key], `settle ${change.id}.${key}`);
+    }
+  }
+  const touched = new Set(stages.flatMap(s => s.seg.map(c => c.id)));
+  assert.deepEqual([...presets[PRESET_IDS.surge.settle].seg.map(c => c.id)].sort(), [...touched].sort());
 });
 
 test('merging keeps other presets and protects foreign ones on our IDs', () => {

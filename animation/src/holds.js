@@ -91,5 +91,51 @@ export function livingHold(night, fx) {
     if (!isLit(night, vessel)) segment(segments, CROWN_START + first, CROWN_START + end, { fx: fx.solid, col: [EMBER, BLACK, BLACK] });
   });
   for (const address of darkAddresses().filter(a => a >= CROWN_START)) segment(segments, address, address + 1, { fx: fx.solid });
-  return finish(`Living Night ${night} · ${night} + shamash`, segments, 1);
+  return finish(`Living Night ${night} · calm`, segments, 1);
+}
+
+// Surges: the pump pushes harder for a few seconds, rising up the trunk, spreading through
+// the arches, then lifting the candlelight. WLED crossfades a segment only when its effect
+// changes (FX_fcn.cpp, service loop), and Running's phase is the clock times its speed, so a
+// faster Running would jump. The surge switches the trunk and arches to Saw instead, whose
+// sharp pulse fronts read as pumping, and only recolours the crown wave.
+const SURGE = { trunk: { sx: 220, ix: 90 }, arches: { sx: 190, ix: 60 },
+  trunkFloor: [70, 26, 3], archFloor: [60, 22, 2], candlelight: [255, 140, 24, 170] };
+
+// Four stage presets shared by every night. Each lists only the segments it changes, and
+// WLED leaves the others alone, so the night's embers and dark dividers stay put.
+export function surgeStages(fx) {
+  const living = livingHold(1, fx).seg.filter(s => s.stop > s.start);   // body and crown wave IDs match every night
+  const trunk = living.filter(s => s.start === HIDDEN);
+  const arches = living.filter(s => s.start >= ARCH_START && s.stop <= BODY_LENGTH);
+  const crownWave = living.filter(s => s.start === CROWN_START && s.stop === CROWN_START + CROWN_LENGTH);
+  const set = (segs, fields) => segs.map(({ id }) => ({ id, ...fields }));
+  const body = (effect, speed, floor) => ({ fx: effect, ...speed, col: [BODY_COLOR, floor, BLACK] });
+  const stage = (name, seg) => ({ n: `Living · surge ${name}`, seg });
+  return {
+    rise: stage('rises', set(trunk, body(fx.saw, SURGE.trunk, SURGE.trunkFloor))),
+    spread: stage('spreads', set(arches, body(fx.saw, SURGE.arches, SURGE.archFloor))),
+    glow: stage('glows', set(crownWave, { col: [BODY_COLOR, SURGE.candlelight, BLACK] })),
+    settle: stage('settles', [...set(trunk, body(fx.running, TRUNK_WAVE, WAVE_FLOOR)),
+      ...set(arches, body(fx.running, ARCH_WAVE, WAVE_FLOOR)), ...set(crownWave, { col: [BODY_COLOR, CANDLELIGHT, BLACK] })]),
+  };
+}
+
+// Living Night n: an endless playlist of the calm hold with a surge every 35-85 s.
+// The gaps are seconds of calm after each surge; uneven, so the rhythm never settles.
+export const SURGE_GAPS = [25, 55, 35, 75, 45];
+const SURGE_STEPS = [['rise', 1.5, 1.5], ['spread', 1.5, 2], ['glow', 7, 2.5]];   // [stage, seconds, fade-in seconds]
+const SETTLE_FADE = 5, CALM_FADE = 4.5;
+
+export function livingPlaylist(night, ids) {
+  const entries = [[ids.calm, SURGE_GAPS[0], CALM_FADE]];
+  SURGE_GAPS.forEach((_, k) => {
+    entries.push(...SURGE_STEPS.map(([stage, seconds, fade]) => [ids[stage], seconds, fade]));
+    // The last surge settles into the calm hold as the playlist loops.
+    if (k + 1 < SURGE_GAPS.length) entries.push([ids.settle, SURGE_GAPS[k + 1], SETTLE_FADE]);
+  });
+  const tenths = s => Math.round(s * 10);   // WLED playlist times are in tenths of a second
+  return { n: `Living Night ${night} · ${night} + shamash`, on: true, playlist: {
+    ps: entries.map(([id]) => id), dur: entries.map(([, s]) => tenths(s)), transition: entries.map(([, , fade]) => tenths(fade)),
+    repeat: 0, end: 0, r: false } };
 }
