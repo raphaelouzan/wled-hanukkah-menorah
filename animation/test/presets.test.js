@@ -108,7 +108,26 @@ test('surges touch the same segments every night, without jumps, and settle back
     }
   }
   const touched = new Set(stages.flatMap(s => s.seg.map(c => c.id)));
-  assert.deepEqual([...presets[PRESET_IDS.surge.settle].seg.map(c => c.id)].sort(), [...touched].sort());
+  const settle = presets[PRESET_IDS.surge.settle].seg;
+  assert.deepEqual([...settle.map(c => c.id)].sort(), [...touched].sort());
+  for (const change of stages.flatMap(s => s.seg)) {
+    const restored = settle.find(c => c.id === change.id);
+    for (const key of Object.keys(change)) assert.ok(key in restored, `settle restores ${change.id}.${key}`);
+  }
+});
+
+test('a surge is visibly brighter than calm: brighter floors, then a candle flare', () => {
+  const total = colour => colour.reduce((sum, v) => sum + v, 0);
+  const calm = presets[PRESET_IDS.calm[1]].seg;
+  const { rise, spread, glow } = PRESET_IDS.surge;
+  for (const change of [...presets[rise].seg, ...presets[spread].seg]) {
+    assert.ok(total(change.col[1]) >= 3 * total(calm[change.id].col[1]), `floor of ${change.id} at least triples`);
+    assert.equal(change.pal, 0, `crest of ${change.id} is its own colour, not the palette`);
+  }
+  for (const change of presets[glow].seg) {
+    assert.equal(change.fx, solid, 'the candles hold a steady flare');
+    assert.ok(total(change.col[0]) > 1.5 * total(calm[change.id].col[1]), 'the flare outshines calm candlelight');
+  }
 });
 
 test('merging keeps other presets and protects foreign ones on our IDs', () => {

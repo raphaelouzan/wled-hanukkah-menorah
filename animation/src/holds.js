@@ -95,29 +95,35 @@ export function livingHold(night, fx) {
 }
 
 // Surges: the pump pushes harder for a few seconds, rising up the trunk, spreading through
-// the arches, then lifting the candlelight. WLED crossfades a segment only when its effect
-// changes (FX_fcn.cpp, service loop), and Running's phase is the clock times its speed, so a
-// faster Running would jump. The surge switches the trunk and arches to Saw instead, whose
-// sharp pulse fronts read as pumping, and only recolours the crown wave.
-const SURGE = { trunk: { sx: 220, ix: 90 }, arches: { sx: 190, ix: 60 },
-  trunkFloor: [70, 26, 3], archFloor: [60, 22, 2], candlelight: [255, 140, 24, 170] };
+// the arches, then flaring the candles. A surge has to get brighter to be seen: Saw's crest
+// is no brighter than Running's, and the crown wave's crest already sweeps the candles at
+// full palette brightness, so a warmer trough alone went unnoticed on the bench.
+// So the trunk and arches switch to Saw with a hot gold crest (palette 0 draws colour 1)
+// over a raised floor, and the candles flare to a steady gold-white. WLED crossfades a
+// segment only when its effect changes (FX_fcn.cpp, service loop), and Running's phase is
+// the clock times its speed, so a faster Running would jump; every surge stage changes the effect.
+const SURGE = { trunk: { sx: 220, ix: 90 }, arches: { sx: 190, ix: 60 }, crest: [255, 150, 30],
+  trunkFloor: [120, 45, 5], archFloor: [100, 36, 4], flare: [255, 150, 24, 200] };
 
 // Four stage presets shared by every night. Each lists only the segments it changes, and
-// WLED leaves the others alone, so the night's embers and dark dividers stay put.
+// WLED leaves the others alone, so the night's embers and dark dividers stay put. The
+// embers and dividers are Solid segments drawn after the crown wave, so they stay on top
+// of the flare too.
 export function surgeStages(fx) {
   const living = livingHold(1, fx).seg.filter(s => s.stop > s.start);   // body and crown wave IDs match every night
   const trunk = living.filter(s => s.start === HIDDEN);
   const arches = living.filter(s => s.start >= ARCH_START && s.stop <= BODY_LENGTH);
   const crownWave = living.filter(s => s.start === CROWN_START && s.stop === CROWN_START + CROWN_LENGTH);
   const set = (segs, fields) => segs.map(({ id }) => ({ id, ...fields }));
-  const body = (effect, speed, floor) => ({ fx: effect, ...speed, col: [BODY_COLOR, floor, BLACK] });
+  const surge = (speed, floor) => ({ fx: fx.saw, ...speed, pal: 0, col: [SURGE.crest, floor, BLACK] });
+  const calm = (speed, floor) => ({ fx: fx.running, ...speed, pal: RANDOM_CYCLE, col: [BODY_COLOR, floor, BLACK] });
   const stage = (name, seg) => ({ n: `Living · surge ${name}`, seg });
   return {
-    rise: stage('rises', set(trunk, body(fx.saw, SURGE.trunk, SURGE.trunkFloor))),
-    spread: stage('spreads', set(arches, body(fx.saw, SURGE.arches, SURGE.archFloor))),
-    glow: stage('glows', set(crownWave, { col: [BODY_COLOR, SURGE.candlelight, BLACK] })),
-    settle: stage('settles', [...set(trunk, body(fx.running, TRUNK_WAVE, WAVE_FLOOR)),
-      ...set(arches, body(fx.running, ARCH_WAVE, WAVE_FLOOR)), ...set(crownWave, { col: [BODY_COLOR, CANDLELIGHT, BLACK] })]),
+    rise: stage('rises', set(trunk, surge(SURGE.trunk, SURGE.trunkFloor))),
+    spread: stage('spreads', set(arches, surge(SURGE.arches, SURGE.archFloor))),
+    glow: stage('glows', set(crownWave, { fx: fx.solid, col: [SURGE.flare, BLACK, BLACK] })),
+    settle: stage('settles', [...set(trunk, calm(TRUNK_WAVE, WAVE_FLOOR)), ...set(arches, calm(ARCH_WAVE, WAVE_FLOOR)),
+      ...set(crownWave, calm(CROWN_WAVE, CANDLELIGHT))]),
   };
 }
 

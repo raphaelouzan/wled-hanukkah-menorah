@@ -30,7 +30,7 @@ This **replaces** any presets you already have. Back yours up first with *Backup
 
 | Preset | Name |
 |---|---|
-| 41–48 | Living Night 1 … Living Night 8: the default look. Waves of colour rise up the trunk and from each arch's bottom up both arms; at the candles a slow swell spreads out from the shamash, carrying the arches' colour and settling to warm candlelight. Every 35–85 seconds the trunk surges: sharper pulses rise and spread through the arches, and the candles brighten for a few seconds. Unlit bowls keep a faint ember. Each is a playlist that loops forever |
+| 41–48 | Living Night 1 … Living Night 8: the default look. Waves of colour rise up the trunk and from each arch's bottom up both arms; at the candles a slow swell spreads out from the shamash, carrying the arches' colour and settling to warm candlelight. Every 35–85 seconds the trunk surges: bright gold pulses rise up the trunk and spread through the arches, then the candles flare for a few seconds and everything settles back. Unlit bowls keep a faint ember. Each is a playlist that loops forever |
 | 30 | Night 1 opening (plays the opening, then holds Living Night 1) |
 | 52–57 | Night 2 … Night 7 openings (each plays the opening, then holds that night's Living preset) |
 | 31 | Night 8 opening (plays the opening, then holds Living Night 8) |
